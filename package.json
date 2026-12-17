@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "build:park-map": "node scripts/build-park-map.mjs",
-    "extract:magnets": "node scripts/extract-magnets.mjs"
+    "extract:magnets": "node scripts/extract-magnets.mjs",
+    "import:books": "node scripts/import-books.mjs"
   },
   "keywords": [],
   "author": "",
