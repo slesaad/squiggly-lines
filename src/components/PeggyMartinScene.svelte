@@ -8,6 +8,11 @@
   const fullSrc =
     video.startsWith('http') || video.startsWith(base) ? video : `${base}${video}`;
 
+  // Client-side navigation parses the page in a detached document, where the
+  // browser rejects media loads and never retries them. Setting the src only
+  // once mounted makes the load start in the live page.
+  let videoSrc = $state();
+
   let backHref = $state('/');
 
   function resolveBack(path) {
@@ -22,6 +27,7 @@
 
   onMount(() => {
     backHref = resolveBack('/posts/');
+    videoSrc = fullSrc;
   });
 
   function mdInline(text) {
@@ -51,7 +57,7 @@
 
   <figure class="gif-frame">
     <video
-      src={fullSrc}
+      src={videoSrc}
       autoplay
       loop
       muted

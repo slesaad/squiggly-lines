@@ -23,6 +23,6 @@ const prev = n === 2 ? `${base}posts/` : `${base}posts/page/${n - 1}/`;
 const next = n < total ? `${base}posts/page/${n + 1}/` : undefined;
 ---
 
-<BaseLayout title={`Posts · page ${n}`}>
+<BaseLayout title={`posts · page ${n}`}>
   <PostList posts={posts.slice(start, start + PAGINATION.perPage)} start={start} page={{ url: { prev, next } }} />
 </BaseLayout>

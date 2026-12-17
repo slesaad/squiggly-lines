@@ -106,7 +106,6 @@
     display: inline-block;
     font-size: 0.95rem;
     letter-spacing: 0.15em;
-    text-transform: uppercase;
     color: var(--text-secondary);
     margin-bottom: 1rem;
   }

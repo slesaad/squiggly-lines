@@ -10,6 +10,6 @@ const base = getBase();
 const next = pageCount(posts.length) > 1 ? `${base}posts/page/2/` : undefined;
 ---
 
-<BaseLayout title="Posts">
+<BaseLayout title="posts">
   <PostList posts={posts.slice(0, PAGINATION.perPage)} page={{ url: { next } }} />
 </BaseLayout>

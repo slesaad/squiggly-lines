@@ -22,9 +22,8 @@ export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
 
 const { category } = Astro.params;
 const { page } = Astro.props;
-const title = category!.charAt(0).toUpperCase() + category!.slice(1);
 ---
 
-<BaseLayout title={title}>
+<BaseLayout title={category}>
   <PostList posts={page.data} category={category} start={page.start} page={page} />
 </BaseLayout>

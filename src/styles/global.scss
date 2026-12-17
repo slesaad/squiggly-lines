@@ -32,6 +32,11 @@
     box-sizing: border-box;
 }
 
+// Browsers reset text-transform on buttons, so they need to opt back in.
+button {
+    text-transform: inherit;
+}
+
 // Page layout: header, then sidebar + content, then footer. The whole page
 // scrolls normally; short pages still fill the screen with the footer at the
 // bottom, long pages push the footer to the end. Fullscreen posts override
@@ -44,6 +49,7 @@ body {
 
     font-size: 20px;
     font-family: 'Schoolbell', cursive;
+    text-transform: lowercase; // the whole site reads in lowercase
 
     background-color: var(--bg-color);
     color: var(--text-color);
