@@ -127,7 +127,6 @@
     display: inline-block;
     font-size: 0.9rem;
     letter-spacing: 0.15em;
-    text-transform: uppercase;
     color: var(--text-secondary);
     margin-bottom: 0.5rem;
   }
