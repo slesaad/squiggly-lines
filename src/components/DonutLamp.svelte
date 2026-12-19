@@ -5,11 +5,14 @@
   import { ROOM } from './donut-lamp/config.ts';
   import Snapshot, { type SnapshotInfo } from './donut-lamp/Snapshot.svelte';
   import StepList from './donut-lamp/StepList.svelte';
-  import { POWER_OFF, advancePower, glowAt } from './donut-lamp/power.ts';
+  import WallSwitch from './donut-lamp/WallSwitch.svelte';
+  import { POWER_OFF, advancePower, flip, glowAt } from './donut-lamp/power.ts';
   import { fitRoom } from './donut-lamp/room-fit.ts';
+  import RoomDrawing from './donut-lamp/RoomDrawing.svelte';
   import type { LampScene } from './donut-lamp/scene.ts';
   import {
     INTRO,
+    ease,
     poseAt,
     rawFromScroll,
     sceneAt,
@@ -44,11 +47,24 @@
   let stage = $state<HTMLElement>();
   let lampLayer = $state<HTMLElement>();
   let live = $state(false);
+  let width = $state(0);
+  let height = $state(0);
+  let glow = $state(0);
   let raw = $state(-INTRO);
   let power = $state.raw(POWER_OFF);
   let toy = $state.raw(TOY_REST);
   const scene = $derived(sceneAt(raw));
   const pose = $derived(poseAt(raw));
+  const fit = $derived(fitRoom(width, height));
+  // Drawing and photo are placed alike, so the photo develops exactly over the lines.
+  const roomStyle = $derived(
+    `width:${ROOM.width}px;height:${ROOM.height}px;` +
+      `transform:translate(${fit.x}px,${fit.y}px) scale(${fit.scale})`,
+  );
+  const { patch } = ROOM;
+  const patchMask =
+    `radial-gradient(ellipse ${patch.rx}px ${patch.ry}px at ${patch.x}px ${patch.y}px,` +
+    '#000 48%,rgba(0,0,0,.75) 66%,transparent 100%)';
 
   /** Scrolls to a point in the story; see timeline.ts for what is where. */
   function scrollToRaw(target: number) {
@@ -100,8 +116,6 @@
   function run(lamp: LampScene, canvas: HTMLCanvasElement) {
     const scroller = root.closest<HTMLElement>('.content-wrapper')!;
     const page = document.documentElement;
-    let width = 0;
-    let height = 0;
     let last = performance.now();
     let request = 0;
 
@@ -128,14 +142,8 @@
       raw = rawFromScroll(scroller.scrollTop, height);
       toy = advanceToy(toy, scene === 'play', dt);
       power = advancePower(power, raw, dt);
-      lamp.render({
-        pose,
-        toy,
-        glow: glowAt(power.lit, now, false),
-        wall: fitRoom(width, height).lamp,
-        now,
-        still: false,
-      });
+      glow = glowAt(power.lit, now, false);
+      lamp.render({ pose, toy, glow, wall: fit.lamp, now, still: false });
     };
     lampLayer!.append(canvas);
     request = requestAnimationFrame(frame);
@@ -192,6 +200,9 @@
       <div class="stage" bind:this={stage}>
         <div class="layer paper"></div>
         <div class="layer dark" style:opacity={pose.dim}></div>
+        <div class="room" style={roomStyle} style:opacity={pose.roomOpacity}>
+          <RoomDrawing draw={pose.roomDraw} fill={pose.roomFill} {glow} />
+        </div>
         <!-- Spinning by keyboard is on the pull-apart button below. -->
         <div
           class="layer lamp"
@@ -203,6 +214,16 @@
           onpointerup={onPointerEnd}
           onpointercancel={onPointerEnd}
         ></div>
+        <img
+          class="room"
+          src={base + ROOM.image}
+          alt={photoAlt}
+          aria-hidden={power.shown === 0}
+          style={roomStyle}
+          style:opacity={ease(power.shown) * pose.photoGate}
+          style:mask-image={patchMask}
+          style:-webkit-mask-image={patchMask}
+        />
 
         <!-- The captions come and go with scrolling, so screen readers get them as one list. -->
         <div class="reader">
@@ -253,6 +274,19 @@
               <path d="M19 4C26 17 13 28 20 53M8 41C12 46 16 50 20 54C23 49 27 44 33 40" />
             </svg>
           </button>
+        </div>
+        <div class="scene" class:on={scene === 'switch'}>
+          <div
+            class="wall-switch"
+            style:left={fit.wallSwitch && `${fit.wallSwitch.left}px`}
+            style:top={fit.wallSwitch && `${fit.wallSwitch.top}px`}
+          >
+            <WallSwitch
+              on={power.on}
+              onflip={() => (power = flip(power))}
+              onfocus={() => showScene('switch', 10.75)}
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -354,6 +388,20 @@
     background: #121316;
   }
 
+  .room {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: none;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .wall-switch {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
   .lamp {
     touch-action: pan-y;
   }
@@ -397,17 +445,18 @@
   }
 
   /* Hidden buttons stay reachable by keyboard, unlike the rest of a hidden scene. */
-  .scene button {
+  .scene :global(button) {
     visibility: visible;
-    font: inherit;
+    font-family: inherit;
+    line-height: inherit;
     cursor: pointer;
   }
 
-  .scene.on button {
+  .scene.on :global(button) {
     pointer-events: auto;
   }
 
-  .scene button:focus-visible {
+  .scene :global(button:focus-visible) {
     outline: 3px solid #ff9a45;
     outline-offset: 3px;
   }
@@ -417,6 +466,7 @@
     left: 50%;
     bottom: 5%;
     padding: 8px 20px;
+    font-size: 21px;
     color: #fff;
     background: #c23616;
     border: 0;
@@ -594,6 +644,11 @@
 
     .play .bubble {
       bottom: 138px;
+    }
+
+    .wall-switch {
+      left: 50%;
+      bottom: 3%;
     }
 
     .pop {
