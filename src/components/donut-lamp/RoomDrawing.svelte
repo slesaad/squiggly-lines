@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ROOM } from './config.ts';
-  import { ROOM_LINES } from './room-lines.ts';
+  import { PENCILS, ROOM_LINES, type RoomLine } from './room-lines.ts';
 
   interface Props {
     /** How much of every line is drawn, 0 to 1. */
@@ -16,6 +16,13 @@
 
   const { width, height, lamp } = ROOM;
   let lines = $state.raw(ROOM_LINES);
+
+  /** How brightly the lamp lights a line, fading with distance. */
+  function reach({ d }: RoomLine) {
+    const [x, y] = d.match(/-?[\d.]+/g)!.map(Number);
+    return 1 - 0.5 * Math.min(1, Math.hypot(x - lamp.x, y - lamp.y) / 820);
+  }
+  const reaches = ROOM_LINES.map(reach);
 
   /** Nudges a point the way an unsteady hand would; neighbors move together. */
   function nudge({ x, y }: DOMPoint) {
@@ -54,19 +61,17 @@
       <stop offset=".6" stop-color="#e8365e" stop-opacity=".2" />
       <stop offset="1" stop-color="#c43a66" stop-opacity="0" />
     </radialGradient>
-    <radialGradient id="donut-warm" gradientUnits="userSpaceOnUse" cx={lamp.x} cy={lamp.y} r="820">
-      <stop offset="0" stop-color="#ffd9a0" />
-      <stop offset=".25" stop-color="#ff9c7a" />
-      <stop offset=".6" stop-color="#d9707a" stop-opacity=".75" />
-      <stop offset="1" stop-color="#a0607a" stop-opacity=".45" />
-    </radialGradient>
   </defs>
   <circle cx={lamp.x} cy={lamp.y} r="430" fill="url(#donut-halo)" opacity={glow} />
-  <g class="dim">
-    {#each lines as { kind, d }}<path class={kind} {d} pathLength="1" />{/each}
+  <g>
+    {#each lines as { kind, color, d }}
+      <path class={kind} {d} pathLength="1" stroke={PENCILS[color].dim} />
+    {/each}
   </g>
   <g class="lit" opacity={glow}>
-    {#each lines as { kind, d }}<path class={kind} {d} pathLength="1" />{/each}
+    {#each lines as { kind, color, d }, i}
+      <path class={kind} {d} pathLength="1" stroke={PENCILS[color].lit} stroke-opacity={reaches[i]} />
+    {/each}
   </g>
 </svg>
 
@@ -79,8 +84,7 @@
 
   path {
     fill: none;
-    stroke: #8d857b;
-    stroke-width: 1.7;
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-dasharray: 1 1;
@@ -96,8 +100,7 @@
   }
 
   .lit path {
-    stroke: url(#donut-warm);
-    stroke-width: 2;
+    stroke-width: 2.1;
     stroke-dashoffset: 0;
   }
 </style>

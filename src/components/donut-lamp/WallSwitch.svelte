@@ -27,7 +27,7 @@
     padding: 8px;
     font-size: 22px;
     white-space: nowrap;
-    color: #f3e9dc;
+    color: #f0a070;
     background: none;
     border: 0;
     border-radius: 12px;

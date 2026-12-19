@@ -18,7 +18,7 @@ export const COLORS = {
   base: 0xb15533,
   top: 0xff8a3c,
   inkLight: 0x1d1a18,
-  inkDark: 0xe6dccd,
+  inkDark: 0xc4562a,
   strip: 0x1b1a19,
   led: 0xe9d9a6,
 };

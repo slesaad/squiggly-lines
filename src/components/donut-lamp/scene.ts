@@ -90,6 +90,7 @@ function inkMaterial(level: { value: number }) {
       void main() {
         if (height < level) discard;
         gl_FragColor = vec4(ink, 1.);
+        #include <colorspace_fragment>
       }`,
   });
 }
