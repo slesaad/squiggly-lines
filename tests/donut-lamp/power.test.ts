@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { POWER_OFF, advancePower, flip, type Power } from '../../src/components/donut-lamp/power.ts';
+import { POWER_OFF, advancePower, flip, glowAt, type Power } from '../../src/components/donut-lamp/power.ts';
 
 function run(power: Power, raw: number, seconds: number, reduced = false): Power {
   for (let i = 0; i < Math.round(seconds * 60); i++) power = advancePower(power, raw, 1 / 60, reduced);
@@ -47,4 +47,11 @@ test('jumping to the top turns it off', () => {
 test('a long pause counts as one short frame', () => {
   const next = advancePower(run(flip(POWER_OFF), 11, 1.6), 11, 600);
   assert.ok(next.shown < 0.1);
+});
+
+test('the glow flickers while warming up, then holds steady', () => {
+  assert.equal(glowAt(0, 100, false), 0);
+  assert.equal(glowAt(1, 100, false), 1);
+  assert.notEqual(glowAt(0.5, 0, false), glowAt(0.5, 44, false));
+  assert.equal(glowAt(0.5, 0, true), glowAt(0.5, 44, true));
 });

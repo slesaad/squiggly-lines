@@ -1,4 +1,4 @@
-import { END, clamp } from './timeline.ts';
+import { END, clamp, ease } from './timeline.ts';
 
 /** Longest time step, in seconds, so returning to a background tab doesn't skip ahead. */
 const MAX_STEP = 0.1;
@@ -45,4 +45,10 @@ export function advancePower(power: Power, raw: number, dt: number, reduced = fa
     lit: clamp(power.lit + (on ? step : -step) * 2.2),
     shown: clamp(power.shown + fade),
   };
+}
+
+/** Brightness of the lamp and its light on the wall, flickering as it warms up. */
+export function glowAt(lit: number, now: number, still: boolean): number {
+  const flicker = lit > 0 && lit < 1 && !still ? 0.75 + 0.25 * Math.sin(now / 28) : 1;
+  return ease(lit) * flicker;
 }

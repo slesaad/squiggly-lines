@@ -5,7 +5,11 @@
   import { ROOM } from './donut-lamp/config.ts';
   import Snapshot, { type SnapshotInfo } from './donut-lamp/Snapshot.svelte';
   import StepList from './donut-lamp/StepList.svelte';
-  import { INTRO, rawFromScroll, sceneAt, scrollFromRaw } from './donut-lamp/timeline.ts';
+  import { POWER_OFF, advancePower, glowAt } from './donut-lamp/power.ts';
+  import { fitRoom } from './donut-lamp/room-fit.ts';
+  import type { LampScene } from './donut-lamp/scene.ts';
+  import { INTRO, poseAt, rawFromScroll, sceneAt, scrollFromRaw } from './donut-lamp/timeline.ts';
+  import { TOY_REST, advanceToy } from './donut-lamp/toy.ts';
 
   interface Step {
     name: string;
@@ -31,39 +35,91 @@
 
   let root: HTMLElement;
   let stage = $state<HTMLElement>();
+  let lampLayer = $state<HTMLElement>();
   let live = $state(false);
   let raw = $state(-INTRO);
+  let power = $state.raw(POWER_OFF);
+  let toy = $state.raw(TOY_REST);
   const scene = $derived(sceneAt(raw));
+  const pose = $derived(poseAt(raw));
+
+  /** Runs the live scene until the returned function is called. */
+  function run(lamp: LampScene, canvas: HTMLCanvasElement) {
+    const scroller = root.closest<HTMLElement>('.content-wrapper')!;
+    const page = document.documentElement;
+    let width = 0;
+    let height = 0;
+    let last = performance.now();
+    let request = 0;
+
+    const applyTheme = () => lamp.setTheme(page.dataset.theme === 'dark' ? 'dark' : 'light');
+    const themeObserver = new MutationObserver(applyTheme);
+    themeObserver.observe(page, { attributeFilter: ['data-theme'] });
+    applyTheme();
+
+    const sizeObserver = new ResizeObserver(() => {
+      const next = stage!.clientHeight;
+      // Turning a phone changes how far each step scrolls; stay on the same step.
+      if (height && next !== height) scroller.scrollTop = scrollFromRaw(raw, next);
+      width = stage!.clientWidth;
+      height = next;
+      lamp.resize(width, height);
+    });
+    sizeObserver.observe(stage!);
+
+    const frame = (now: number) => {
+      request = requestAnimationFrame(frame);
+      if (!height) return;
+      const dt = Math.max(0, now - last) / 1000;
+      last = now;
+      raw = rawFromScroll(scroller.scrollTop, height);
+      toy = advanceToy(toy, scene === 'play', dt);
+      power = advancePower(power, raw, dt);
+      lamp.render({
+        pose,
+        toy,
+        glow: glowAt(power.lit, now, false),
+        wall: fitRoom(width, height).lamp,
+        now,
+        still: false,
+      });
+    };
+    lampLayer!.append(canvas);
+    request = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(request);
+      themeObserver.disconnect();
+      sizeObserver.disconnect();
+      lamp.dispose();
+    };
+  }
 
   onMount(() => {
-    const scroller = root.closest<HTMLElement>('.content-wrapper')!;
-    let height = 0;
-    let observer: ResizeObserver | undefined;
+    let left = false;
+    let stop: (() => void) | undefined;
 
-    const onScroll = () => {
-      if (height) raw = rawFromScroll(scroller.scrollTop, height);
+    const usePlainPage = () => {
+      stop?.();
+      stop = undefined;
+      live = false;
     };
 
-    const canRender3D = true;
-    if (canRender3D) {
+    (async () => {
+      const canvas = document.createElement('canvas');
+      const { createLampScene } = await import('./donut-lamp/scene.ts');
+      if (left) return;
+      const lamp = createLampScene(canvas);
       live = true;
-      tick().then(() => {
-        if (!stage) return;
-        observer = new ResizeObserver(() => {
-          const next = stage!.clientHeight;
-          // Turning a phone changes how far each step scrolls; stay on the same step.
-          if (height && next !== height) scroller.scrollTop = scrollFromRaw(raw, next);
-          height = next;
-          onScroll();
-        });
-        observer.observe(stage);
-      });
-    }
+      await tick();
+      if (left) return lamp.dispose();
+      stop = run(lamp, canvas);
+      canvas.addEventListener('webglcontextlost', usePlainPage, { once: true });
+    })().catch(usePlainPage);
 
-    scroller.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      observer?.disconnect();
-      scroller.removeEventListener('scroll', onScroll);
+      left = true;
+      stop?.();
     };
   });
 </script>
@@ -82,6 +138,8 @@
     <div class="track">
       <div class="stage" bind:this={stage}>
         <div class="layer paper"></div>
+        <div class="layer dark" style:opacity={pose.dim}></div>
+        <div class="layer lamp" bind:this={lampLayer}></div>
 
         <!-- The captions come and go with scrolling, so screen readers get them as one list. -->
         <div class="reader">
@@ -206,6 +264,16 @@
   .layer {
     position: absolute;
     inset: 0;
+  }
+
+  .dark {
+    background: #121316;
+  }
+
+  .lamp :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .reader {
@@ -369,7 +437,7 @@
       top: auto;
       right: auto;
       left: 22px;
-      bottom: 208px;
+      bottom: 222px;
     }
   }
 </style>

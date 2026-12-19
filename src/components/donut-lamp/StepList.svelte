@@ -6,7 +6,8 @@
 
 <ol class="steps" class:visible={listVisible(raw)} aria-hidden="true">
   {#each names as name, n}
-    <li class={stepStatus(n, raw)}>
+    {@const status = stepStatus(n, raw)}
+    <li class={[status, { current: status === 'now' || Math.floor(raw) === n }]}>
       <svg viewBox="0 0 20 20"><path d="M3 11 L8 16 L17 3" /></svg>{name}
     </li>
   {/each}
@@ -83,9 +84,11 @@
       display: none;
     }
 
-    .now {
+    .current {
       display: block;
       padding: 0;
+      font-size: 27px;
+      color: var(--accent);
     }
 
     svg {

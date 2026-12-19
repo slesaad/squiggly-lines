@@ -80,7 +80,7 @@
 
   @media (max-width: 799px) {
     .snapshot {
-      top: 112px;
+      top: 124px;
       right: 16px;
       width: 124px;
       padding: 8px 8px 6px;
