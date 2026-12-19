@@ -1,7 +1,5 @@
-import { END, clamp, ease } from './timeline.ts';
+import { END, MAX_STEP, clamp, ease } from './timeline.ts';
 
-/** Longest time step, in seconds, so returning to a background tab doesn't skip ahead. */
-const MAX_STEP = 0.1;
 /** Where the switch section begins. */
 const SWITCH_START = 10.5;
 /** How far above the furthest point reached scrolling must go to switch the lamp off. */

@@ -16,6 +16,14 @@ export const ease = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
+/** Longest step, in seconds, that anything moves in one frame. */
+export const MAX_STEP = 0.1;
+
+/** Seconds between two frames, so time spent in another tab doesn't make things jump. */
+export function frameStep(now: number, last: number): number {
+  return clamp((now - last) / 1000, 0, MAX_STEP);
+}
+
 /** Scroll position counted in steps: 0 is the start of the first step. */
 export function rawFromScroll(scrollTop: number, stageHeight: number): number {
   return scrollTop / (stageHeight * STEP_SCREENS) - INTRO;

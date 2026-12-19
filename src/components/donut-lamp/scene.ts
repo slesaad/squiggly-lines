@@ -73,12 +73,14 @@ function inkMaterial(level: { value: number }) {
     vertexShader: `
       uniform float seed;
       uniform float width;
+      uniform float level;
       varying float height;
       void main() {
         vec3 p = position;
         height = position.y;
         float n = sin(p.x * 5. + seed * 7.) * .5 + sin(p.z * 6. + seed * 3. + p.y * 4.) * .5;
-        p += normal * width * (1. + .55 * n);
+        // Thins out toward the print line, where the drawing ends.
+        p += normal * width * (1. + .55 * n) * smoothstep(level, level + .3, height);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
       }`,
     fragmentShader: `
@@ -158,7 +160,7 @@ function splitAtPrintHeight(
         '#include <opaque_fragment>',
         `#include <opaque_fragment>
          float hot = 1. - smoothstep(0., .022, level - vPoint.y);
-         gl_FragColor = mix(gl_FragColor, vec4(1., .93, .7, 1.), hot);`,
+         gl_FragColor = mix(gl_FragColor, vec4(.9, .07, .005, 1.), hot);`,
       );
     }
   };
@@ -408,7 +410,8 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
       faceMaterial.opacity = pose.face;
       startFace.visible = pose.face > 0 && sketching;
       movingFace.visible = sweep > 0 && sketching;
-      movingFace.rotation.y = sweep * Math.PI * 2;
+      // In whole slices, like the body, so no gap opens between the two.
+      movingFace.rotation.y = (Math.round(sweep * SEGMENTS) / SEGMENTS) * Math.PI * 2;
 
       showHalf(top, sweep, pose.printTop, CUT, RO);
       showHalf(base, sweep, pose.printBase, -RO, CUT);

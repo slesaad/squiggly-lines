@@ -13,11 +13,11 @@
   import {
     INTRO,
     ease,
+    frameStep,
     poseAt,
     rawFromScroll,
     sceneAt,
     scrollFromRaw,
-    type SceneName,
   } from './donut-lamp/timeline.ts';
   import { TOY_REST, advanceToy, drag, grab, release } from './donut-lamp/toy.ts';
 
@@ -68,11 +68,11 @@
     '#000 48%,rgba(0,0,0,.75) 66%,transparent 100%)';
 
   /** Scrolls to a point in the story; see timeline.ts for what is where. */
-  function scrollToRaw(target: number) {
+  function scrollToRaw(target: number, smooth = !reduced) {
     if (!stage) return;
     root.closest('.content-wrapper')!.scrollTo({
       top: scrollFromRaw(target, stage.clientHeight),
-      behavior: reduced ? 'auto' : 'smooth',
+      behavior: smooth ? 'smooth' : 'instant',
     });
   }
 
@@ -107,9 +107,29 @@
     toy = { ...toy, spin };
   }
 
+  /** Where each scene with buttons is at rest. */
+  const BUTTON_SCENES = { play: 8.7, switch: 10.75 };
+
   /** The buttons can be tabbed to from anywhere; bring the one in focus into view. */
-  function showScene(name: SceneName, target: number) {
-    if (scene !== name) scrollToRaw(target);
+  function showScene(name: keyof typeof BUTTON_SCENES) {
+    if (scene !== name) scrollToRaw(BUTTON_SCENES[name]);
+  }
+
+  /** Screen readers can press a button from anywhere too; go there first so it takes effect. */
+  function enterScene(name: keyof typeof BUTTON_SCENES) {
+    if (scene === name) return;
+    scrollToRaw(BUTTON_SCENES[name], false);
+    raw = BUTTON_SCENES[name];
+  }
+
+  function togglePop() {
+    enterScene('play');
+    toy = release(toy, true);
+  }
+
+  function toggleSwitch() {
+    enterScene('switch');
+    power = flip(power);
   }
 
   let stop: (() => void) | undefined;
@@ -126,6 +146,7 @@
     const scroller = root.closest<HTMLElement>('.content-wrapper')!;
     const page = document.documentElement;
     let last = 0;
+    let clock = 0;
     let request = 0;
     let onScreen = true;
     let settled = false;
@@ -156,16 +177,19 @@
 
     const frame = (now: number) => {
       request = requestAnimationFrame(frame);
-      if (!height) return;
-      const dt = Math.max(0, now - last) / 1000;
+      // After a resize the browser may have moved the scroll position; wait for the
+      // size observer to put it back before reading it.
+      if (!height || stage!.clientHeight !== height) return;
+      const dt = frameStep(now, last);
       last = now;
+      clock += dt * 1000;
       raw = rawFromScroll(scroller.scrollTop, height);
       toy = advanceToy(toy, scene === 'play', dt);
       power = advancePower(power, raw, dt, reduced);
-      glow = glowAt(power.lit, now, reduced);
+      glow = glowAt(power.lit, clock, reduced);
       // The finished photo covers the lamp, so there is nothing left to redraw.
       const covered = power.shown === 1;
-      if (!covered || !settled) lamp.render({ pose, toy, glow, wall: fit.lamp, now, still: reduced });
+      if (!covered || !settled) lamp.render({ pose, toy, glow, wall: fit.lamp, now: clock, still: reduced });
       settled = covered;
     };
 
@@ -206,6 +230,8 @@
       live = true;
       await tick();
       if (left) return lamp.dispose();
+      // Whoever was already reading the plain page starts the story from the top.
+      root.closest('.content-wrapper')!.scrollTop = 0;
       stop = run(lamp, canvas);
     })().catch(usePlainPage);
 
@@ -215,6 +241,12 @@
     };
   });
 </script>
+
+<svelte:head>
+  <!-- Asks the Dark Reader extension to leave this page alone: it has its own dark
+       theme, and inverting the drawn room fills every shape with white. -->
+  <meta name="darkreader-lock" />
+</svelte:head>
 
 <section
   class="donut-lamp"
@@ -288,17 +320,17 @@
             class="pop"
             data-pop
             aria-pressed={toy.open}
-            onclick={() => (toy = release(toy, true))}
+            onclick={togglePop}
             onkeydown={onPopKey}
-            onfocus={() => showScene('play', 8.7)}
+            onfocus={() => showScene('play')}
           >
             {toy.open ? 'snap it back' : 'pull it apart'}
           </button>
           <button
             class="next"
             data-next
-            onclick={() => scrollToRaw(10.75)}
-            onfocus={() => showScene('play', 8.7)}
+            onclick={() => scrollToRaw(BUTTON_SCENES.switch)}
+            onfocus={() => showScene('play')}
           >
             <span>not done yet! <br />it needs a wall</span>
             <svg viewBox="0 0 40 60" aria-hidden="true">
@@ -314,8 +346,8 @@
           >
             <WallSwitch
               on={power.on}
-              onflip={() => (power = flip(power))}
-              onfocus={() => showScene('switch', 10.75)}
+              onflip={toggleSwitch}
+              onfocus={() => showScene('switch')}
             />
           </div>
         </div>
@@ -434,7 +466,7 @@
   }
 
   .lamp {
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
 
   .grabbable {

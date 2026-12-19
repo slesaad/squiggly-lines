@@ -27,10 +27,12 @@
 
 <style>
   .snapshot {
+    --width: min(250px, 22vw);
+
     position: absolute;
     right: clamp(16px, 4vw, 70px);
     top: 50%;
-    width: min(250px, 22vw);
+    width: var(--width);
     padding: 10px 10px 8px;
     font-size: 17px;
     line-height: 1.25;
@@ -60,17 +62,19 @@
     transform: rotate(-3deg);
   }
 
-  img,
-  .placeholder {
+  /* No taller than a 4:3 picture, so upright photos stay clear of the notes around them. */
+  img {
     display: block;
-    width: 100%;
-    margin-bottom: 8px;
+    max-width: 100%;
+    max-height: calc(var(--width) * 0.75);
+    margin: 0 auto 8px;
   }
 
   .placeholder {
     display: grid;
     place-items: center;
     aspect-ratio: 4 / 3;
+    margin-bottom: 8px;
     padding: 10px;
     text-align: center;
     color: var(--soft);
@@ -82,7 +86,8 @@
     .snapshot {
       top: 124px;
       right: 16px;
-      width: 124px;
+      --width: 124px;
+
       padding: 8px 8px 6px;
       font-size: 13px;
     }
@@ -101,7 +106,8 @@
     .snapshot {
       top: 42%;
       right: 24px;
-      width: 150px;
+      --width: 150px;
+
       padding: 8px 8px 6px;
       font-size: 14px;
     }

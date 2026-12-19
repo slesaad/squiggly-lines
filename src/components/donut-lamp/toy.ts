@@ -1,7 +1,4 @@
-import { clamp } from './timeline.ts';
-
-/** Longest time step, in seconds, so returning to a background tab doesn't fling the lamp. */
-const MAX_STEP = 0.1;
+import { MAX_STEP, clamp } from './timeline.ts';
 
 /** How the reader has turned and opened the finished lamp. */
 export interface Toy {

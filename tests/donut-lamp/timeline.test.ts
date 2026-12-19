@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  frameStep,
   poseAt,
   rawFromScroll,
   sceneAt,
@@ -80,4 +81,10 @@ test('every step is completely finished while its caption holds', () => {
   for (const [step, keys] of Object.entries(finished)) {
     for (const key of keys) assert.equal(poseAt(Number(step) + 0.8)[key], 1, `${key} in step ${step}`);
   }
+});
+
+test('time away from the tab counts as one short frame', () => {
+  assert.equal(frameStep(1016, 1000), 0.016);
+  assert.equal(frameStep(601000, 1000), 0.1);
+  assert.equal(frameStep(990, 1000), 0);
 });
