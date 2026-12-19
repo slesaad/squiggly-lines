@@ -1,0 +1,62 @@
+---
+title: donut lamp
+date: 2026-12-19
+category: make
+excerpt: the lamp that's always sold out, modeled from scratch and printed at home.
+fullscreen: true
+---
+
+import DonutLamp from '../../components/DonutLamp.svelte';
+
+{/*
+  To add a picture to a step, put the file in public/images/donut-lamp/ and give its
+  snapshot an `image`, e.g. image: 'images/donut-lamp/sketch.webp'. Steps without one
+  show a placeholder while developing and nothing on the published site.
+  `closing` adds a last line after the switch.
+*/}
+
+<DonutLamp
+  client:load
+  title="donut lamp"
+  intro={[
+    "you know the one. it's all over instagram, always sold out, and not cheap.",
+    "we'd been gifted a whole box of translucent filament, orange included. and i'd been wanting to learn 3d modeling.",
+  ]}
+  steps={[
+    {
+      name: 'sketch 1',
+      caption: 'start with nothing. draw two circles.',
+      snapshot: { alt: 'the two circles, sketched in onshape', note: 'the actual sketch' },
+    },
+    { name: 'face', caption: 'take the face between them.' },
+    {
+      name: 'revolve',
+      caption: 'spin it all the way around. donut!',
+      snapshot: { alt: 'the revolved donut in onshape', note: 'the actual revolve' },
+    },
+    {
+      name: 'slice',
+      caption: 'cut it in two. smaller base, bigger top.',
+      aside: 'first one was 7 mm too big for my printer',
+    },
+    {
+      name: 'magnets + holes',
+      caption: 'slots for magnets, a hole for the cable, a hole for the screw.',
+      snapshot: { alt: 'the magnet slots in onshape', note: 'the actual slots' },
+    },
+    {
+      name: 'print',
+      caption: 'print!! regular filament for the base, translucent for the top.',
+      aside: 'printed 5 test slices first',
+      snapshot: { alt: 'the lamp on the printer', note: 'print!!' },
+    },
+    {
+      name: 'lights',
+      caption: 'led strip lights around the inside, cable out the hole.',
+      snapshot: { alt: 'the led strip inside the lamp', note: 'let there be light' },
+    },
+    { name: 'snap', caption: '*snap*' },
+  ]}
+  playCaption="go on, play with it."
+  playHint="drag to spin"
+/>
