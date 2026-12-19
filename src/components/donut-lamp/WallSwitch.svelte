@@ -122,12 +122,21 @@
     box-shadow: 0 2px 3px rgba(60, 25, 0, 0.5);
   }
 
-  @media (max-width: 799px) {
+  @media (max-width: 799px) and (orientation: portrait) {
     .switch {
       --width: 70px;
 
       gap: 6px;
       text-shadow: 0 1px 4px #000;
+    }
+  }
+  /* Phones on their side. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .switch {
+      --width: 54px;
+
+      gap: 6px;
+      font-size: 18px;
     }
   }
 </style>

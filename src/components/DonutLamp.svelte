@@ -50,11 +50,12 @@
   let width = $state(0);
   let height = $state(0);
   let glow = $state(0);
+  let reduced = $state(false);
   let raw = $state(-INTRO);
   let power = $state.raw(POWER_OFF);
   let toy = $state.raw(TOY_REST);
   const scene = $derived(sceneAt(raw));
-  const pose = $derived(poseAt(raw));
+  const pose = $derived(poseAt(raw, reduced));
   const fit = $derived(fitRoom(width, height));
   // Drawing and photo are placed alike, so the photo develops exactly over the lines.
   const roomStyle = $derived(
@@ -69,7 +70,6 @@
   /** Scrolls to a point in the story; see timeline.ts for what is where. */
   function scrollToRaw(target: number) {
     if (!stage) return;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     root.closest('.content-wrapper')!.scrollTo({
       top: scrollFromRaw(target, stage.clientHeight),
       behavior: reduced ? 'auto' : 'smooth',
@@ -112,14 +112,33 @@
     if (scene !== name) scrollToRaw(target);
   }
 
+  let stop: (() => void) | undefined;
+
+  /** For browsers that can't do 3D, or lose it along the way. */
+  function usePlainPage() {
+    stop?.();
+    stop = undefined;
+    live = false;
+  }
+
   /** Runs the live scene until the returned function is called. */
   function run(lamp: LampScene, canvas: HTMLCanvasElement) {
     const scroller = root.closest<HTMLElement>('.content-wrapper')!;
     const page = document.documentElement;
-    let last = performance.now();
+    let last = 0;
     let request = 0;
+    let onScreen = true;
+    let settled = false;
 
-    const applyTheme = () => lamp.setTheme(page.dataset.theme === 'dark' ? 'dark' : 'light');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const applyMotion = () => (reduced = motion.matches);
+    motion.addEventListener('change', applyMotion);
+    applyMotion();
+
+    const applyTheme = () => {
+      lamp.setTheme(page.dataset.theme === 'dark' ? 'dark' : 'light');
+      settled = false;
+    };
     const themeObserver = new MutationObserver(applyTheme);
     themeObserver.observe(page, { attributeFilter: ['data-theme'] });
     applyTheme();
@@ -131,6 +150,7 @@
       width = stage!.clientWidth;
       height = next;
       lamp.resize(width, height);
+      settled = false;
     });
     sizeObserver.observe(stage!);
 
@@ -141,31 +161,43 @@
       last = now;
       raw = rawFromScroll(scroller.scrollTop, height);
       toy = advanceToy(toy, scene === 'play', dt);
-      power = advancePower(power, raw, dt);
-      glow = glowAt(power.lit, now, false);
-      lamp.render({ pose, toy, glow, wall: fit.lamp, now, still: false });
+      power = advancePower(power, raw, dt, reduced);
+      glow = glowAt(power.lit, now, reduced);
+      // The finished photo covers the lamp, so there is nothing left to redraw.
+      const covered = power.shown === 1;
+      if (!covered || !settled) lamp.render({ pose, toy, glow, wall: fit.lamp, now, still: reduced });
+      settled = covered;
     };
+
+    const resume = () => {
+      cancelAnimationFrame(request);
+      if (!onScreen || document.hidden) return;
+      last = performance.now();
+      request = requestAnimationFrame(frame);
+    };
+    const screenObserver = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      resume();
+    });
+    screenObserver.observe(stage!);
+    document.addEventListener('visibilitychange', resume);
+    canvas.addEventListener('webglcontextlost', usePlainPage);
     lampLayer!.append(canvas);
-    request = requestAnimationFrame(frame);
 
     return () => {
       cancelAnimationFrame(request);
       themeObserver.disconnect();
       sizeObserver.disconnect();
+      screenObserver.disconnect();
+      motion.removeEventListener('change', applyMotion);
+      document.removeEventListener('visibilitychange', resume);
+      canvas.removeEventListener('webglcontextlost', usePlainPage);
       lamp.dispose();
     };
   }
 
   onMount(() => {
     let left = false;
-    let stop: (() => void) | undefined;
-
-    const usePlainPage = () => {
-      stop?.();
-      stop = undefined;
-      live = false;
-    };
-
     (async () => {
       const canvas = document.createElement('canvas');
       const { createLampScene } = await import('./donut-lamp/scene.ts');
@@ -175,7 +207,6 @@
       await tick();
       if (left) return lamp.dispose();
       stop = run(lamp, canvas);
-      canvas.addEventListener('webglcontextlost', usePlainPage, { once: true });
     })().catch(usePlainPage);
 
     return () => {
@@ -553,7 +584,7 @@
     padding: 12px 22px;
     font-size: 25px;
     text-align: center;
-    text-wrap: balance;
+    text-wrap: pretty;
     background: var(--card);
     border: 2px solid var(--border-color);
     border-radius: 12px;
@@ -637,7 +668,7 @@
     background: #121316;
   }
 
-  @media (max-width: 799px) {
+  @media (max-width: 799px) and (orientation: portrait) {
     .bubble {
       bottom: 76px;
     }
@@ -689,6 +720,54 @@
       right: auto;
       left: 22px;
       bottom: 222px;
+    }
+  }
+  /* Phones on their side. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .scene.intro {
+      gap: 8px;
+      font-size: 19px;
+    }
+
+    .bubble {
+      bottom: 12px;
+      max-width: 56vw;
+      padding: 5px 16px;
+      font-size: 18px;
+    }
+
+    .play .bubble {
+      bottom: 54px;
+    }
+
+    .pop {
+      bottom: 10px;
+      padding: 4px 16px;
+      font-size: 18px;
+    }
+
+    .next {
+      right: 16px;
+      bottom: 10px;
+    }
+
+    .next span {
+      font-size: 19px;
+    }
+
+    .next svg {
+      width: 28px;
+      height: 42px;
+    }
+
+    .aside {
+      right: 24px;
+      max-width: 18ch;
+      font-size: 16px;
+    }
+
+    .aside.low {
+      top: 68%;
     }
   }
 </style>

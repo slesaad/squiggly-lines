@@ -7,14 +7,14 @@ export interface RoomFit {
   x: number;
   y: number;
   lamp: { x: number; y: number; r: number };
-  /** Null on phones, where the switch sits at the bottom of the screen instead. */
+  /** Null on upright phones, where the switch sits at the bottom of the screen instead. */
   wallSwitch: { left: number; top: number } | null;
 }
 
 /** Scales the room to cover the screen, keeping the lamp as close to its spot as the edges allow. */
 export function fitRoom(width: number, height: number): RoomFit {
   const { lamp, wallSwitch } = ROOM;
-  const narrow = width < 800;
+  const narrow = width < 800 && height >= width;
   const scale = Math.max(width / ROOM.width, height / ROOM.height);
   const x = clamp(width * (narrow ? 0.5 : 0.6) - lamp.x * scale, width - ROOM.width * scale, 0);
   const y = clamp(height * 0.47 - lamp.y * scale, height - ROOM.height * scale, 0);

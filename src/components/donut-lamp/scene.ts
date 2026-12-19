@@ -379,6 +379,9 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
   );
   base.group.add(strip, leds, cable);
 
+  // Prepare every material now, or scrolling stutters when each first appears.
+  renderer.compile(scene, camera);
+
   return {
     resize(w, h) {
       width = w;

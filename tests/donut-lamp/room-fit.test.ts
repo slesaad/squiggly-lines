@@ -40,3 +40,11 @@ test('the room covers any screen', () => {
     assert.ok(y + 1050 * scale >= h - 0.01, `${w}x${h} height`);
   }
 });
+
+test('a phone on its side keeps the switch on the wall, clear of the lamp', () => {
+  const { lamp, wallSwitch } = fitRoom(667, 375);
+  assert.ok(wallSwitch);
+  assert.ok(wallSwitch.left - 50 > lamp.x + lamp.r);
+  assert.ok(wallSwitch.left + 50 < 667);
+  assert.ok(wallSwitch.top > 0 && wallSwitch.top + 170 < 375);
+});

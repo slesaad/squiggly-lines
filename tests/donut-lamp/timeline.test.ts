@@ -65,3 +65,19 @@ test('scroll conversion round-trips', () => {
   assert.ok(Math.abs(rawFromScroll(scrollFromRaw(8.7, 760), 760) - 8.7) < 1e-9);
   assert.equal(rawFromScroll(0, 760), -0.8);
 });
+
+test('every step is completely finished while its caption holds', () => {
+  const finished = {
+    0: ['circle1', 'circle2'],
+    1: ['face'],
+    2: ['sweep', 'tilt'],
+    3: ['cut'],
+    4: ['bits'],
+    5: ['printBase', 'printTop'],
+    6: ['strip'],
+    7: ['snap'],
+  } as const;
+  for (const [step, keys] of Object.entries(finished)) {
+    for (const key of keys) assert.equal(poseAt(Number(step) + 0.8)[key], 1, `${key} in step ${step}`);
+  }
+});

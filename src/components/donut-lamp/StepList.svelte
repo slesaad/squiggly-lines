@@ -71,7 +71,7 @@
     stroke-dashoffset: 0;
   }
 
-  @media (max-width: 799px) {
+  @media (max-width: 799px) and (orientation: portrait) {
     .steps {
       top: 66px;
       left: 0;
@@ -93,6 +93,27 @@
 
     svg {
       display: none;
+    }
+  }
+  /* Phones on their side. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .steps {
+      left: 16px;
+      font-size: 15px;
+    }
+
+    li {
+      padding: 1px 0 1px 20px;
+    }
+
+    .now {
+      font-size: 18px;
+    }
+
+    svg {
+      top: 5px;
+      width: 13px;
+      height: 13px;
     }
   }
 </style>

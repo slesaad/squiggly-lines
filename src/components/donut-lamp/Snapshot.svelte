@@ -78,7 +78,7 @@
     border: 2px dashed #b9ad9d;
   }
 
-  @media (max-width: 799px) {
+  @media (max-width: 799px) and (orientation: portrait) {
     .snapshot {
       top: 124px;
       right: 16px;
@@ -94,6 +94,16 @@
 
     .placeholder {
       padding: 4px;
+    }
+  }
+  /* Phones on their side. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .snapshot {
+      top: 42%;
+      right: 24px;
+      width: 150px;
+      padding: 8px 8px 6px;
+      font-size: 14px;
     }
   }
 </style>

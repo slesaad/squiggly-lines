@@ -69,7 +69,7 @@ export function poseAt(raw: number, reduced = false): Pose {
     cut,
     bits: ease(t - 4),
     printBase: clamp((t - 5) / 0.4),
-    printTop: clamp((t - 5.45) / 0.55),
+    printTop: clamp((t - 5.45) / 0.54),
     strip: ease((t - 6) * 1.15),
     snap,
     gap: (cut - snap) * (0.82 + 0.2 * ease((t - 4) * 2)),
