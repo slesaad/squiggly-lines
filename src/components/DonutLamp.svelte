@@ -8,8 +8,15 @@
   import { POWER_OFF, advancePower, glowAt } from './donut-lamp/power.ts';
   import { fitRoom } from './donut-lamp/room-fit.ts';
   import type { LampScene } from './donut-lamp/scene.ts';
-  import { INTRO, poseAt, rawFromScroll, sceneAt, scrollFromRaw } from './donut-lamp/timeline.ts';
-  import { TOY_REST, advanceToy } from './donut-lamp/toy.ts';
+  import {
+    INTRO,
+    poseAt,
+    rawFromScroll,
+    sceneAt,
+    scrollFromRaw,
+    type SceneName,
+  } from './donut-lamp/timeline.ts';
+  import { TOY_REST, advanceToy, drag, grab, release } from './donut-lamp/toy.ts';
 
   interface Step {
     name: string;
@@ -42,6 +49,52 @@
   let toy = $state.raw(TOY_REST);
   const scene = $derived(sceneAt(raw));
   const pose = $derived(poseAt(raw));
+
+  /** Scrolls to a point in the story; see timeline.ts for what is where. */
+  function scrollToRaw(target: number) {
+    if (!stage) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    root.closest('.content-wrapper')!.scrollTo({
+      top: scrollFromRaw(target, stage.clientHeight),
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  }
+
+  let pointer: { id: number; x: number; y: number; moved: number } | undefined;
+
+  function onPointerDown(e: PointerEvent) {
+    if (scene !== 'play' || pointer) return;
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+    if (e.pointerType === 'mouse') lampLayer!.setPointerCapture(e.pointerId);
+    toy = grab(toy);
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    if (e.pointerId !== pointer?.id || !toy.held) return;
+    const dx = e.clientX - pointer.x;
+    const dy = e.clientY - pointer.y;
+    pointer = { ...pointer, x: e.clientX, y: e.clientY, moved: pointer.moved + Math.abs(dx) + Math.abs(dy) };
+    toy = drag(toy, dx, dy, e.pointerType === 'mouse');
+  }
+
+  function onPointerEnd(e: PointerEvent) {
+    if (e.pointerId !== pointer?.id) return;
+    const tapped = toy.held && e.type === 'pointerup' && pointer.moved < 6;
+    pointer = undefined;
+    toy = release(toy, tapped);
+  }
+
+  function onPopKey(e: KeyboardEvent) {
+    const spin = { ArrowLeft: -3, ArrowRight: 3 }[e.key];
+    if (!spin || scene !== 'play') return;
+    e.preventDefault();
+    toy = { ...toy, spin };
+  }
+
+  /** The buttons can be tabbed to from anywhere; bring the one in focus into view. */
+  function showScene(name: SceneName, target: number) {
+    if (scene !== name) scrollToRaw(target);
+  }
 
   /** Runs the live scene until the returned function is called. */
   function run(lamp: LampScene, canvas: HTMLCanvasElement) {
@@ -139,7 +192,17 @@
       <div class="stage" bind:this={stage}>
         <div class="layer paper"></div>
         <div class="layer dark" style:opacity={pose.dim}></div>
-        <div class="layer lamp" bind:this={lampLayer}></div>
+        <!-- Spinning by keyboard is on the pull-apart button below. -->
+        <div
+          class="layer lamp"
+          class:grabbable={scene === 'play'}
+          role="presentation"
+          bind:this={lampLayer}
+          onpointerdown={onPointerDown}
+          onpointermove={onPointerMove}
+          onpointerup={onPointerEnd}
+          onpointercancel={onPointerEnd}
+        ></div>
 
         <!-- The captions come and go with scrolling, so screen readers get them as one list. -->
         <div class="reader">
@@ -169,6 +232,27 @@
         {/each}
         <div class="scene play" class:on={scene === 'play'}>
           <p class="bubble">{playCaption} <span class="hint">{playHint}</span></p>
+          <button
+            class="pop"
+            data-pop
+            aria-pressed={toy.open}
+            onclick={() => (toy = release(toy, true))}
+            onkeydown={onPopKey}
+            onfocus={() => showScene('play', 8.7)}
+          >
+            {toy.open ? 'snap it back' : 'pull it apart'}
+          </button>
+          <button
+            class="next"
+            data-next
+            onclick={() => scrollToRaw(10.75)}
+            onfocus={() => showScene('play', 8.7)}
+          >
+            <span>not done yet! <br />it needs a wall</span>
+            <svg viewBox="0 0 40 60" aria-hidden="true">
+              <path d="M19 4C26 17 13 28 20 53M8 41C12 46 16 50 20 54C23 49 27 44 33 40" />
+            </svg>
+          </button>
         </div>
       </div>
     </div>
@@ -270,6 +354,18 @@
     background: #121316;
   }
 
+  .lamp {
+    touch-action: pan-y;
+  }
+
+  .grabbable {
+    cursor: grab;
+  }
+
+  .grabbable:active {
+    cursor: grabbing;
+  }
+
   .lamp :global(canvas) {
     display: block;
     width: 100%;
@@ -298,6 +394,77 @@
   .scene.on {
     opacity: 1;
     visibility: visible;
+  }
+
+  /* Hidden buttons stay reachable by keyboard, unlike the rest of a hidden scene. */
+  .scene button {
+    visibility: visible;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .scene.on button {
+    pointer-events: auto;
+  }
+
+  .scene button:focus-visible {
+    outline: 3px solid #ff9a45;
+    outline-offset: 3px;
+  }
+
+  .pop {
+    position: absolute;
+    left: 50%;
+    bottom: 5%;
+    padding: 8px 20px;
+    color: #fff;
+    background: #c23616;
+    border: 0;
+    border-radius: 8px;
+    transform: translateX(-50%);
+  }
+
+  .next {
+    position: absolute;
+    right: clamp(16px, 6vw, 110px);
+    bottom: 7%;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    border-radius: 10px;
+  }
+
+  .next span {
+    font-size: 27px;
+    line-height: 1.15;
+    transform: rotate(-3deg);
+  }
+
+  .next svg {
+    width: 40px;
+    height: 60px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: nudge 1.5s ease-in-out infinite;
+  }
+
+  @keyframes nudge {
+    50% {
+      transform: translateY(9px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .next svg {
+      animation: none;
+    }
   }
 
   .intro {
@@ -336,6 +503,7 @@
     padding: 12px 22px;
     font-size: 25px;
     text-align: center;
+    text-wrap: balance;
     background: var(--card);
     border: 2px solid var(--border-color);
     border-radius: 12px;
@@ -347,6 +515,7 @@
   }
 
   .hint {
+    display: inline-block;
     color: var(--accent);
   }
 
@@ -425,6 +594,33 @@
 
     .play .bubble {
       bottom: 138px;
+    }
+
+    .pop {
+      bottom: 80px;
+    }
+
+    .next {
+      left: 64px;
+      right: 12px;
+      bottom: 12px;
+      grid-auto-flow: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .next span {
+      font-size: 21px;
+    }
+
+    .next br {
+      display: none;
+    }
+
+    .next svg {
+      width: 24px;
+      height: 36px;
     }
 
     .aside {
