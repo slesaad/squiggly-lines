@@ -405,9 +405,6 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
       const { t, sweep, cut, hang, tilt } = pose;
       const gap = pose.gap + toy.pop * 0.95;
 
-      lamp.visible = pose.size > 0;
-      lamp.scale.setScalar(Math.max(0.001, pose.size));
-
       const sketching = sweep < 1;
       drawCircle(outerCircle, sketching ? pose.circle1 : 0);
       drawCircle(innerCircle, sketching ? pose.circle2 : 0);
@@ -427,10 +424,7 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
       for (const post of posts.top) post.material = pose.printTop > 0.1 ? postTop : postDrawn;
       for (const post of posts.base) post.material = pose.printBase > 0.9 ? postBase : postDrawn;
       const wobble = still ? 0 : Math.floor(now / 190) % 5;
-      for (const part of [top, base]) {
-        part.inked.uniforms.seed.value = wobble;
-        part.drawn.emissiveIntensity = 0.45 * pose.idea;
-      }
+      for (const part of [top, base]) part.inked.uniforms.seed.value = wobble;
 
       top.group.position.y = gap;
       top.group.rotation.z = gap * 0.12;

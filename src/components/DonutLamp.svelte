@@ -8,6 +8,7 @@
   import WallSwitch from './donut-lamp/WallSwitch.svelte';
   import { POWER_OFF, advancePower, flip, glowAt } from './donut-lamp/power.ts';
   import { fitRoom } from './donut-lamp/room-fit.ts';
+  import IdeaDoodle from './donut-lamp/IdeaDoodle.svelte';
   import RoomDrawing from './donut-lamp/RoomDrawing.svelte';
   import type { LampScene } from './donut-lamp/scene.ts';
   import {
@@ -31,7 +32,7 @@
   interface Props {
     title: string;
     intro: string[];
-    /** Said over the imagined donut, between the intro and the first step. */
+    /** Said as the sketched lamp lights up, between the intro and the first step. */
     idea: string;
     steps: Step[];
     playCaption: string;
@@ -311,6 +312,11 @@
           <p class="title">{title}</p>
           {#each intro as line}<p>{line}</p>{/each}
         </div>
+        {#if pose.ideaDraw > 0 && pose.ideaOpacity > 0}
+          <div class="layer doodle" style:opacity={pose.ideaOpacity}>
+            <IdeaDoodle draw={pose.ideaDraw} glow={pose.ideaGlow} />
+          </div>
+        {/if}
         <div class="scene" class:on={scene === 'idea'} aria-hidden="true">
           <p class="idea">{idea}</p>
         </div>
@@ -392,6 +398,7 @@
     --card: #fff;
     --placeholder: #f6f1e8;
     --accent: #c23616;
+    --sketch: #1d1a18;
 
     position: relative;
     line-height: 1.4;
@@ -407,6 +414,7 @@
     --card: #2b2d32;
     --placeholder: #34363c;
     --accent: #ff7a50;
+    --sketch: #c4562a;
   }
 
   .donut-lamp .back-link {
@@ -612,6 +620,11 @@
     font-weight: 400;
     line-height: 1;
     color: var(--accent);
+  }
+
+  .doodle {
+    inset: 9% 4% 23%;
+    pointer-events: none;
   }
 
   .idea {

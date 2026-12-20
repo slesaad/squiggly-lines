@@ -51,26 +51,22 @@ test('any scroll position gives finite values in range', () => {
 
 test('scenes', () => {
   assert.deepEqual(
-    [-2.4, -1.75, -1.2, -0.5, -0.1, 0, 4.5, 8.05, 8.12, 8.6, 9.4, 10.5, 12].map(sceneAt),
-    ['intro', null, 'idea', null, null, 'step0', 'step4', 'step7', null, 'play', null, 'switch', 'switch'],
+    [-2.4, -1.75, -1, -0.2, 0, 4.5, 8.05, 8.12, 8.6, 9.4, 10.5, 12].map(sceneAt),
+    ['intro', null, 'idea', null, 'step0', 'step4', 'step7', null, 'play', null, 'switch', 'switch'],
   );
 });
 
-test('the idea is a whole donut that unwinds to nothing before the first step', () => {
-  assert.equal(poseAt(-2).size, 0);
-
-  const idea = poseAt(-1.2);
-  for (const key of ['size', 'sweep', 'tilt', 'idea'] as const) assert.equal(idea[key], 1, key);
-
-  const unwinding = poseAt(-0.55);
-  assert.ok(unwinding.sweep > 0 && unwinding.sweep < 1);
-  assert.equal(unwinding.face, 1);
-
-  for (const raw of [-0.001, 0]) {
-    const { size, sweep, face, tilt, idea: glow, circle1 } = poseAt(raw);
-    assert.equal(size, 1);
-    for (const value of [sweep, face, tilt, glow, circle1]) assert.ok(value < 0.001, `at ${raw}`);
-  }
+test('the idea is sketched unlit, lights up with its caption, and is gone by the first step', () => {
+  const at = (raw: number) => {
+    const { ideaDraw, ideaGlow, ideaOpacity } = poseAt(raw);
+    return [ideaDraw, ideaGlow, ideaOpacity];
+  };
+  assert.deepEqual(at(-2), [0, 0, 1]);
+  assert.deepEqual(at(-1.3), [1, 0, 1]);
+  assert.equal(sceneAt(-1.3), null);
+  assert.deepEqual(at(-0.8), [1, 1, 1]);
+  assert.equal(sceneAt(-0.8), 'idea');
+  for (const raw of [-0.05, 0, 5]) assert.equal(at(raw)[2], 0, `at ${raw}`);
 });
 
 test('hang it up stays unticked through the play step', () => {
