@@ -37,7 +37,8 @@
     steps: Step[];
     playCaption: string;
     playHint: string;
-    closing?: string;
+    /** Last line of the post, with a link to the model. */
+    closing?: { text: string; link: string; url: string };
   }
 
   let { title, intro, idea, steps, playCaption, playHint, closing }: Props = $props();
@@ -384,7 +385,7 @@
   {/if}
 
   {#if closing}
-    <p class="closing">{closing}</p>
+    <p class="closing">{closing.text} <a href={closing.url}>{closing.link}</a></p>
   {/if}
 </section>
 
@@ -726,6 +727,12 @@
     text-align: center;
     color: #f3e9dc;
     background: #121316;
+  }
+
+  .closing a {
+    color: #ff9a5c;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 
   @media (max-width: 799px) and (orientation: portrait) {

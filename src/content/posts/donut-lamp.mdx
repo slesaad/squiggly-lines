@@ -12,7 +12,7 @@ import DonutLamp from '../../components/DonutLamp.svelte';
   To add a picture to a step, put the file in public/images/donut-lamp/ and give its
   snapshot an `image`, e.g. image: 'images/donut-lamp/printing.webp'. Steps without one
   show a placeholder while developing and nothing on the published site.
-  `closing` adds a last line after the switch.
+  `closing` is the last line, after the switch.
 */}
 
 <DonutLamp
@@ -62,4 +62,9 @@ import DonutLamp from '../../components/DonutLamp.svelte';
   ]}
   playCaption="tada. you can play with it!"
   playHint="drag to spin"
+  closing={{
+    text: 'wanna make your own?',
+    link: 'get the model on makerworld',
+    url: 'https://makerworld.com/en/models/3862241-donut-lamp-magnetic-wall-mounted',
+  }}
 />
