@@ -39,7 +39,7 @@ test('key poses', () => {
 });
 
 test('any scroll position gives finite values in range', () => {
-  for (const raw of [-5, -0.8, 0, 7.9999, 8, 12, 999]) {
+  for (const raw of [-5, -2.4, -1.5, -0.5, 0, 7.9999, 8, 12, 999]) {
     for (const [key, value] of Object.entries(poseAt(raw))) {
       assert.ok(Number.isFinite(value), `${key} at ${raw}`);
       if (!['t', 'gap', 'turn'].includes(key)) {
@@ -51,9 +51,26 @@ test('any scroll position gives finite values in range', () => {
 
 test('scenes', () => {
   assert.deepEqual(
-    [-0.8, -0.1, 0, 4.5, 8.05, 8.12, 8.6, 9.4, 10.5, 12].map(sceneAt),
-    ['intro', null, 'step0', 'step4', 'step7', null, 'play', null, 'switch', 'switch'],
+    [-2.4, -1.75, -1.2, -0.5, -0.1, 0, 4.5, 8.05, 8.12, 8.6, 9.4, 10.5, 12].map(sceneAt),
+    ['intro', null, 'idea', null, null, 'step0', 'step4', 'step7', null, 'play', null, 'switch', 'switch'],
   );
+});
+
+test('the idea is a whole donut that unwinds to nothing before the first step', () => {
+  assert.equal(poseAt(-2).size, 0);
+
+  const idea = poseAt(-1.2);
+  for (const key of ['size', 'sweep', 'tilt', 'idea'] as const) assert.equal(idea[key], 1, key);
+
+  const unwinding = poseAt(-0.55);
+  assert.ok(unwinding.sweep > 0 && unwinding.sweep < 1);
+  assert.equal(unwinding.face, 1);
+
+  for (const raw of [-0.001, 0]) {
+    const { size, sweep, face, tilt, idea: glow, circle1 } = poseAt(raw);
+    assert.equal(size, 1);
+    for (const value of [sweep, face, tilt, glow, circle1]) assert.ok(value < 0.001, `at ${raw}`);
+  }
 });
 
 test('hang it up stays unticked through the play step', () => {
@@ -64,7 +81,7 @@ test('hang it up stays unticked through the play step', () => {
 
 test('scroll conversion round-trips', () => {
   assert.ok(Math.abs(rawFromScroll(scrollFromRaw(8.7, 760), 760) - 8.7) < 1e-9);
-  assert.equal(rawFromScroll(0, 760), -0.8);
+  assert.equal(rawFromScroll(0, 760), -2.4);
 });
 
 test('every step is completely finished while its caption holds', () => {

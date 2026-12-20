@@ -68,7 +68,7 @@ function inkMaterial(level: { value: number }) {
       level,
       seed: { value: 0 },
       width: { value: 0.022 },
-      ink: { value: new THREE.Color(COLORS.inkLight) },
+      ink: { value: new THREE.Color(COLORS.ink) },
     },
     vertexShader: `
       uniform float seed;
@@ -192,7 +192,10 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
   scene.add(sky, sun, lamp);
 
   // The sketch: two circles, the axis, and the face between the circles.
-  const inkLine = own(new THREE.MeshBasicMaterial({ color: COLORS.inkLight }));
+  const ink = new THREE.Color(COLORS.ink);
+  const sketchColor = ink.clone();
+  const sketchLine = own(new THREE.MeshBasicMaterial({ color: ink }));
+  const seamLine = own(new THREE.MeshBasicMaterial({ color: ink }));
   const circle = (radius: number) => {
     const points = Array.from({ length: 64 }, (_, i) => {
       const a = (i / 64) * Math.PI * 2;
@@ -200,7 +203,7 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
       return new THREE.Vector3(R + r * Math.cos(a), r * Math.sin(a), 0);
     });
     const curve = new THREE.CatmullRomCurve3(points, true);
-    return mesh(new THREE.TubeGeometry(curve, 160, 0.011, 6, true), inkLine);
+    return mesh(new THREE.TubeGeometry(curve, 160, 0.011, 6, true), sketchLine);
   };
   const drawCircle = (line: THREE.Mesh, amount: number) => {
     line.visible = amount > 0;
@@ -267,18 +270,18 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
     const group = new THREE.Group();
     const level = { value: -9 };
     const drawn = doodle();
-    const ink = inkMaterial(level);
+    const inked = inkMaterial(level);
     splitAtPrintHeight(plastic, level, 'plastic', isTop ? GLOW_PATTERN : '');
     splitAtPrintHeight(drawn, level, 'drawing');
     const shapes = halfShell(isTop);
     const drawing = shapes.map((shape) => mesh(shape, drawn));
     const printed = shapes.map((shape) => mesh(shape.clone(), plastic));
-    const outline = shapes.slice(0, 2).map((shape) => mesh(shape, ink));
+    const outline = shapes.slice(0, 2).map((shape) => mesh(shape, inked));
     // Rings along the cut, so the slice reads clearly while it is a drawing.
     const seams = [RO, RI].flatMap((radius) => {
       const reach = Math.sqrt(radius * radius - CUT * CUT);
       return [R + reach, R - reach].map((r) => {
-        const seam = mesh(new THREE.TorusGeometry(r, 0.01, 6, 120), inkLine);
+        const seam = mesh(new THREE.TorusGeometry(r, 0.01, 6, 120), seamLine);
         seam.rotation.x = Math.PI / 2;
         seam.position.y = CUT;
         return seam;
@@ -286,7 +289,7 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
     });
     group.add(...drawing, ...printed, ...outline, ...seams);
     lamp.add(group);
-    return { group, level, drawn, ink, drawing, printed, outline, seams };
+    return { group, level, drawn, inked, drawing, printed, outline, seams };
   };
   const top = half(true, topPlastic);
   const base = half(false, basePlastic);
@@ -395,18 +398,21 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
     },
 
     setTheme(theme) {
-      const color = theme === 'dark' ? COLORS.inkDark : COLORS.inkLight;
-      inkLine.color.set(color);
-      for (const part of [top, base]) part.ink.uniforms.ink.value.set(color);
+      sketchColor.set(theme === 'dark' ? COLORS.sketchDark : COLORS.ink);
     },
 
     render({ pose, toy, glow, wall: spot, now, still }) {
       const { t, sweep, cut, hang, tilt } = pose;
       const gap = pose.gap + toy.pop * 0.95;
 
+      lamp.visible = pose.size > 0;
+      lamp.scale.setScalar(Math.max(0.001, pose.size));
+
       const sketching = sweep < 1;
       drawCircle(outerCircle, sketching ? pose.circle1 : 0);
       drawCircle(innerCircle, sketching ? pose.circle2 : 0);
+      // Once the face fills in, the circles are its outline rather than lines on paper.
+      sketchLine.color.copy(sketchColor).lerp(ink, pose.face);
       axis.visible = t > 0 && t < 3;
       faceMaterial.opacity = pose.face;
       startFace.visible = pose.face > 0 && sketching;
@@ -421,7 +427,10 @@ export function createLampScene(canvas: HTMLCanvasElement): LampScene {
       for (const post of posts.top) post.material = pose.printTop > 0.1 ? postTop : postDrawn;
       for (const post of posts.base) post.material = pose.printBase > 0.9 ? postBase : postDrawn;
       const wobble = still ? 0 : Math.floor(now / 190) % 5;
-      for (const part of [top, base]) part.ink.uniforms.seed.value = wobble;
+      for (const part of [top, base]) {
+        part.inked.uniforms.seed.value = wobble;
+        part.drawn.emissiveIntensity = 0.45 * pose.idea;
+      }
 
       top.group.position.y = gap;
       top.group.rotation.z = gap * 0.12;

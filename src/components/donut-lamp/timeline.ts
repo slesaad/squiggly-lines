@@ -2,8 +2,8 @@ import { LAMP } from './config.ts';
 
 /** Screens of scrolling per step. */
 export const STEP_SCREENS = 1.25;
-/** Steps' worth of scrolling spent on the title before the first step. */
-export const INTRO = 0.8;
+/** Steps' worth of scrolling spent on the title and the idea before the first step. */
+export const INTRO = 2.4;
 /** Where the pinned stage ends. */
 export const END = 12;
 
@@ -37,6 +37,10 @@ export function scrollFromRaw(raw: number, stageHeight: number): number {
 export interface Pose {
   /** Build progress, 0 to 8; whole numbers are finished steps. */
   t: number;
+  /** Size of the whole lamp; it grows in as the idea. */
+  size: number;
+  /** Glow of the idea: the finished donut, imagined before it is built. */
+  idea: number;
   circle1: number;
   circle2: number;
   face: number;
@@ -67,13 +71,18 @@ export function poseAt(raw: number, reduced = false): Pose {
   const t = step + clamp((r - step) / (reduced ? 0.1 : 0.72));
   const cut = ease((t - 3) * 1.3);
   const snap = ease((t - 7) * 1.4);
+  // The idea unwinds back to nothing, so the first step starts on empty paper.
+  const unwound = ease((raw + 0.8) / 0.5);
+  const dreaming = raw < 0;
   return {
     t,
+    size: dreaming ? ease((raw + 1.85) / 0.45) : 1,
+    idea: dreaming ? 1 - unwound : 0,
     circle1: ease(t * 2),
     circle2: ease(t * 2 - 1),
-    face: ease((t - 1) * 1.5),
-    sweep: ease(t - 2),
-    tilt: ease((t - 1.4) / 0.9),
+    face: dreaming ? 1 - ease((raw + 0.3) / 0.2) : ease((t - 1) * 1.5),
+    sweep: dreaming ? 1 - unwound : ease(t - 2),
+    tilt: dreaming ? 1 - ease((raw + 0.75) / 0.6) : ease((t - 1.4) / 0.9),
     cut,
     bits: ease(t - 4),
     printBase: clamp((t - 5) / 0.4),
@@ -92,12 +101,12 @@ export function poseAt(raw: number, reduced = false): Pose {
 }
 
 type StepScene = 'step0' | 'step1' | 'step2' | 'step3' | 'step4' | 'step5' | 'step6' | 'step7';
-export type SceneName = 'intro' | StepScene | 'play' | 'switch' | null;
+export type SceneName = 'intro' | 'idea' | StepScene | 'play' | 'switch' | null;
 
 /** Which caption is on screen, or null in the pauses between them. */
 export function sceneAt(raw: number): SceneName {
-  if (raw < -0.25) return 'intro';
-  if (raw < 0) return null;
+  if (raw < -1.85) return 'intro';
+  if (raw < 0) return raw >= -1.6 && raw < -0.75 ? 'idea' : null;
   if (raw < 8.1) return `step${Math.min(Math.floor(raw), 7)}` as StepScene;
   if (raw >= 8.15 && raw < 9.3) return 'play';
   return raw >= 10.5 ? 'switch' : null;

@@ -31,13 +31,15 @@
   interface Props {
     title: string;
     intro: string[];
+    /** Said over the imagined donut, between the intro and the first step. */
+    idea: string;
     steps: Step[];
     playCaption: string;
     playHint: string;
     closing?: string;
   }
 
-  let { title, intro, steps, playCaption, playHint, closing }: Props = $props();
+  let { title, intro, idea, steps, playCaption, playHint, closing }: Props = $props();
 
   const base = getBase();
   const names = $derived([...steps.map((s) => s.name), 'hang it up']);
@@ -292,6 +294,7 @@
         <div class="reader">
           <h1>{title}</h1>
           {#each intro as line}<p>{line}</p>{/each}
+          <p>{idea}</p>
           <ol>
             {#each steps as step}<li>{step.caption} {step.aside ? `(${step.aside})` : ''}</li>{/each}
           </ol>
@@ -307,6 +310,9 @@
         <div class="scene intro" class:on={scene === 'intro'} aria-hidden="true">
           <p class="title">{title}</p>
           {#each intro as line}<p>{line}</p>{/each}
+        </div>
+        <div class="scene" class:on={scene === 'idea'} aria-hidden="true">
+          <p class="idea">{idea}</p>
         </div>
         {#each steps as step, n}
           <div class="scene" class:on={scene === `step${n}`} aria-hidden="true">
@@ -357,6 +363,7 @@
     <div class="intro">
       <h1 class="title">{title}</h1>
       {#each intro as line}<p>{line}</p>{/each}
+      <p>{idea}</p>
     </div>
     <div class="plain">
       <ol>
@@ -427,11 +434,11 @@
     background: var(--paper) radial-gradient(var(--dot) 1.2px, transparent 1.4px) 0 0 / 24px 24px;
   }
 
-  /* The stage plus 12.8 steps of 1.25 screens each. `dvh` keeps the whole stage
+  /* The stage plus 14.4 steps of 1.25 screens each. `dvh` keeps the whole stage
      visible on phones, whose address bars make `vh` taller than the screen. */
   .track {
-    height: 1700vh;
-    height: 1700dvh;
+    height: 1900vh;
+    height: 1900dvh;
   }
 
   .stage {
@@ -605,6 +612,13 @@
     font-weight: 400;
     line-height: 1;
     color: var(--accent);
+  }
+
+  .idea {
+    position: absolute;
+    inset: auto 20px 9%;
+    font-size: clamp(30px, 4vw, 42px);
+    text-align: center;
   }
 
   .bubble {

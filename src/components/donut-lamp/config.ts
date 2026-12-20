@@ -17,8 +17,9 @@ export const COLORS = {
   doodle: 0xff7d1f,
   base: 0xb15533,
   top: 0xff8a3c,
-  inkLight: 0x1d1a18,
-  inkDark: 0xc4562a,
+  ink: 0x1d1a18,
+  /** Lines drawn on bare dark paper, where the ink would not show. */
+  sketchDark: 0xc4562a,
   strip: 0x1b1a19,
   led: 0xe9d9a6,
 };
