@@ -46,13 +46,13 @@
 <svg viewBox="0 14 402 262" aria-hidden="true" style:--draw={draw} style:--glow={glow}>
   <defs>
     <radialGradient id="idea-halo">
-      <stop offset=".35" stop-color="#ffb92e" stop-opacity=".6" />
-      <stop offset="1" stop-color="#ffb92e" stop-opacity="0" />
+      <stop offset=".35" stop-color="#ff7416" stop-opacity=".6" />
+      <stop offset="1" stop-color="#ff7416" stop-opacity="0" />
     </radialGradient>
   </defs>
   <ellipse class="light" cx="201" cy="168" rx="200" ry="150" fill="url(#idea-halo)" />
   <path class="line" d={CABLE} pathLength="1" />
-  <path class="light" d={BODY} fill="#ffc53d" />
+  <path class="light" d={BODY} fill="#ff8a2b" />
   <g class="light streaks">
     {#each STREAKS as d}<path {d} />{/each}
   </g>
@@ -93,12 +93,12 @@
   }
 
   .streaks {
-    stroke: #fff2ae;
+    stroke: #ffd79a;
     stroke-width: 6;
   }
 
   .rays {
-    stroke: #ffa51f;
+    stroke: #ff7d1f;
     stroke-width: 5;
     opacity: var(--glow);
     transform-origin: 201px 168px;
