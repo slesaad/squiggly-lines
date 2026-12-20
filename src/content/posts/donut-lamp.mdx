@@ -1,0 +1,70 @@
+---
+title: a donut, from scratch
+date: 2026-12-19
+category: make
+excerpt: the viral lamp that's always sold out, modeled and printed at home.
+fullscreen: true
+---
+
+import DonutLamp from '../../components/DonutLamp.svelte';
+
+{/*
+  To add a picture to a step, put the file in public/images/donut-lamp/ and give its
+  snapshot an `image`, e.g. image: 'images/donut-lamp/printing.webp'. Steps without one
+  show a placeholder while developing and nothing on the published site.
+  `closing` is the last line, after the switch.
+*/}
+
+<DonutLamp
+  client:load
+  title="a donut, from scratch"
+  intro={[
+    "the donut lamp that's everywhere on instagram. i like it, but it's usually sold out and also expensive.",
+    "we were gifted a whole box of translucent filament, orange included! and i've been wanting to learn 3d modeling.",
+  ]}
+  idea="so i had an idea!"
+  steps={[
+    {
+      name: 'sketch 1',
+      caption: 'in some cad software, make an inner circle and an outer circle. obviously measure first.',
+    },
+    { name: 'face', caption: 'take the face between the two.' },
+    { name: 'revolve', caption: 'revolve it to make a donut shape.' },
+    {
+      name: 'slice',
+      caption: 'cut it into two - smaller base, bigger top.',
+      aside: "my first one was 7 mm too big for the printer :'(",
+    },
+    {
+      name: 'magnets + holes',
+      caption: 'make slots for magnets so they snap together, and holes for the cable and the screw.',
+    },
+    {
+      name: 'print',
+      caption: 'print!! translucent filament for the top, regular for the base.',
+      aside: 'i printed 5 test slices before this',
+      snapshot: {
+        image: 'images/donut-lamp/printing.webp',
+        alt: 'the orange top of the lamp, halfway through printing',
+        note: 'almost there',
+      },
+    },
+    {
+      name: 'lights',
+      caption: 'add light - an led strip around the inside, cable goes out the hole.',
+      snapshot: {
+        image: 'images/donut-lamp/lights.webp',
+        alt: 'the led strip glowing red inside the open base of the lamp',
+        note: 'messy, but it works!',
+      },
+    },
+    { name: 'snap', caption: '*snap*' },
+  ]}
+  playCaption="tada. you can play with it!"
+  playHint="drag to spin"
+  closing={{
+    text: 'wanna make your own?',
+    link: 'get the model on makerworld',
+    url: 'https://makerworld.com/en/models/3862241-donut-lamp-magnetic-wall-mounted',
+  }}
+/>
