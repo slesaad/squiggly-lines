@@ -344,7 +344,7 @@
             onclick={() => scrollToRaw(BUTTON_SCENES.switch)}
             onfocus={() => showScene('play')}
           >
-            <span>not done yet! <br />it needs a wall</span>
+            <span>not done yet! <br />gotta hang it up</span>
             <svg viewBox="0 0 40 60" aria-hidden="true">
               <path d="M19 4C26 17 13 28 20 53M8 41C12 46 16 50 20 54C23 49 27 44 33 40" />
             </svg>

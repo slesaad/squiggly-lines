@@ -1,8 +1,8 @@
 ---
-title: donut lamp
+title: 'donut lamp: a make'
 date: 2026-12-19
 category: make
-excerpt: the lamp that's always sold out, modeled from scratch and printed at home.
+excerpt: the viral lamp that's always sold out, modeled and printed at home.
 fullscreen: true
 ---
 
@@ -10,54 +10,52 @@ import DonutLamp from '../../components/DonutLamp.svelte';
 
 {/*
   To add a picture to a step, put the file in public/images/donut-lamp/ and give its
-  snapshot an `image`, e.g. image: 'images/donut-lamp/sketch.webp'. Steps without one
+  snapshot an `image`, e.g. image: 'images/donut-lamp/printing.webp'. Steps without one
   show a placeholder while developing and nothing on the published site.
   `closing` adds a last line after the switch.
 */}
 
 <DonutLamp
   client:load
-  title="donut lamp"
+  title="donut lamp: a make"
   intro={[
-    "you know the one. it's all over instagram, always sold out, and not cheap.",
-    "we'd been gifted a whole box of translucent filament, orange included. and i'd been wanting to learn 3d modeling.",
+    "the donut lamp that's everywhere on instagram. i like it, but it's usually sold out and also expensive.",
+    "we were gifted a whole box of translucent filament, orange included! and i've been wanting to learn 3d modeling.",
   ]}
-  idea="so i had an idea."
+  idea="so i had an idea!"
   steps={[
     {
       name: 'sketch 1',
-      caption: 'in some cad software, draw two circles.',
-      snapshot: { alt: 'the two circles, sketched in onshape', note: 'the actual sketch' },
+      caption: 'in some cad software, make an inner circle and an outer circle. obviously measure first.',
     },
-    { name: 'face', caption: 'take the face between them.' },
-    {
-      name: 'revolve',
-      caption: 'spin it all the way around. donut!',
-      snapshot: { alt: 'the revolved donut in onshape', note: 'the actual revolve' },
-    },
+    { name: 'face', caption: 'take the face between the two.' },
+    { name: 'revolve', caption: 'revolve it to make a donut shape.' },
     {
       name: 'slice',
-      caption: 'cut it in two. smaller base, bigger top.',
-      aside: 'first one was 7 mm too big for my printer',
+      caption: 'cut it into two - smaller base, bigger top.',
+      aside: "my first one was 7 mm too big for the printer :'(",
     },
     {
       name: 'magnets + holes',
-      caption: 'slots for magnets, a hole for the cable, a hole for the screw.',
-      snapshot: { alt: 'the magnet slots in onshape', note: 'the actual slots' },
+      caption: 'make slots for magnets so they snap together, and holes for the cable and the screw.',
     },
     {
       name: 'print',
-      caption: 'print!! regular filament for the base, translucent for the top.',
-      aside: 'printed 5 test slices first',
-      snapshot: { alt: 'the lamp on the printer', note: 'print!!' },
+      caption: 'print!! translucent filament for the top, regular for the base.',
+      aside: 'i printed 5 test slices before this',
+      snapshot: {
+        image: 'images/donut-lamp/printing.webp',
+        alt: 'the orange top of the lamp, halfway through printing',
+        note: 'almost there',
+      },
     },
     {
       name: 'lights',
-      caption: 'led strip lights around the inside, cable out the hole.',
-      snapshot: { alt: 'the led strip inside the lamp', note: 'let there be light' },
+      caption: 'add light - an led strip around the inside, cable goes out the hole.',
+      snapshot: { alt: 'the led strip inside the lamp', note: 'the led strip' },
     },
     { name: 'snap', caption: '*snap*' },
   ]}
-  playCaption="go on, play with it."
+  playCaption="tada. you can play with it!"
   playHint="drag to spin"
 />
