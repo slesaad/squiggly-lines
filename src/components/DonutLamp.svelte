@@ -619,6 +619,7 @@
     font-size: clamp(44px, 8vw, 92px);
     font-weight: 400;
     line-height: 1;
+    text-wrap: balance;
     color: var(--accent);
   }
 
