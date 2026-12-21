@@ -105,6 +105,8 @@
   let modelLayer = $state<HTMLElement>();
   let print = $state<HTMLElement>();
   let live = $state(false);
+  /** Set when 3D can't run here, to show the whole story as a plain page. */
+  let plain = $state(false);
   let width = $state(0);
   let height = $state(0);
   let reduced = $state(false);
@@ -291,6 +293,7 @@
     stop = undefined;
     model = undefined;
     live = false;
+    plain = true;
   }
 
   /** Runs the live story until the returned function is called. */
@@ -377,7 +380,7 @@
       live = true;
       await tick();
       if (left) return model.dispose();
-      // Whoever was already reading the plain page starts the story from the top.
+      // The story always starts from the top, wherever the browser put the scroll.
       root.closest('.content-wrapper')!.scrollTop = 0;
       stop = run(model, canvas);
     })().catch(usePlainPage);
@@ -394,6 +397,51 @@
        theme, and inverting it would recolor the drawings. -->
   <meta name="darkreader-lock" />
 </svelte:head>
+
+{#snippet opening()}
+  <p class="title" aria-hidden="true">{title}</p>
+  <p class="story" aria-hidden="true">{intro}</p>
+  <NoteBowl label={bowl.label} names={NAMES} {picked} onpick={pick} />
+  <p class="prompt" aria-live="polite">
+    {#if picked.length === 2}
+      {bowl.picked} <span class="scroll">{bowl.scroll}</span>
+    {:else}
+      {picked.length ? bowl.another : bowl.pick}
+    {/if}
+  </p>
+{/snippet}
+
+{#snippet plainPage()}
+  <div class="plain">
+    <h1 class="title">{title}</h1>
+    <p>{intro}</p>
+    <p>{bowl.picked}</p>
+    <div class="plain-part">
+      <p>{parse(captions.giraffe).text}</p>
+      <Giraffe labels={features.giraffe} features={4} />
+    </div>
+    <div class="plain-part">
+      <p>{parse(captions.sloth).text}</p>
+      <Sloth labels={features.sloth} features={4} />
+    </div>
+    {#each [
+      { ...BOARD, tag: tags.board, beats: ['board'] },
+      { ...DRAWING, tag: tags.drawing, beats: ['sloraffe'] },
+      { ...VIEWS, tag: tags.views, beats: ['views', 'height'] },
+      { ...PHOTO, tag: photoNote, beats: ['body', 'photo'] },
+    ] as { src: string; alt: string; tag: string; beats: Beat[] }[] as picture}
+      <div class="plain-part">
+        {#each picture.beats.map((b) => parse(captions[b])) as c}
+          <p>{c.text}{#if c.note}<small>{c.note}</small>{/if}</p>
+        {/each}
+        <div class="taped">
+          <img src={picture.src} alt={picture.alt} loading="lazy" />
+          <span class="tag">{picture.tag}</span>
+        </div>
+      </div>
+    {/each}
+  </div>
+{/snippet}
 
 <section class="sloraffe" data-raw={raw.toFixed(2)} data-scene={scene} bind:this={root}>
   <a class="back-link" href={`${base}posts/`} onclick={goBack}>&lt;&lt; go back</a>
@@ -438,18 +486,7 @@
           </ol>
         </div>
 
-        <div class="scene intro" class:on={raw < AT.giraffe - 0.25}>
-          <p class="title" aria-hidden="true">{title}</p>
-          <p class="story" aria-hidden="true">{intro}</p>
-          <NoteBowl label={bowl.label} names={NAMES} {picked} onpick={pick} />
-          <p class="prompt" aria-live="polite">
-            {#if picked.length === 2}
-              {bowl.picked} <span class="scroll">{bowl.scroll}</span>
-            {:else}
-              {picked.length ? bowl.another : bowl.pick}
-            {/if}
-          </p>
-        </div>
+        <div class="scene intro" class:on={raw < AT.giraffe - 0.25}>{@render opening()}</div>
 
         <div class="scene" class:on={scene === 'doodles'}>
           {#each [{ at: doodles.giraffe, box: GIRAFFE }, { at: doodles.sloth, box: SLOTH }] as { at, box }, i}
@@ -550,36 +587,16 @@
         {/if}
       </div>
     </div>
+  {:else if plain}
+    {@render plainPage()}
   {:else}
-    <div class="plain">
-      <h1 class="title">{title}</h1>
-      <p>{intro}</p>
-      <p>{bowl.picked}</p>
-      <div class="plain-part">
-        <p>{parse(captions.giraffe).text}</p>
-        <Giraffe labels={features.giraffe} features={4} />
-      </div>
-      <div class="plain-part">
-        <p>{parse(captions.sloth).text}</p>
-        <Sloth labels={features.sloth} features={4} />
-      </div>
-      {#each [
-        { ...BOARD, tag: tags.board, beats: ['board'] },
-        { ...DRAWING, tag: tags.drawing, beats: ['sloraffe'] },
-        { ...VIEWS, tag: tags.views, beats: ['views', 'height'] },
-        { ...PHOTO, tag: photoNote, beats: ['body', 'photo'] },
-      ] as { src: string; alt: string; tag: string; beats: Beat[] }[] as picture}
-        <div class="plain-part">
-          {#each picture.beats.map((b) => parse(captions[b])) as c}
-            <p>{c.text}{#if c.note}<small>{c.note}</small>{/if}</p>
-          {/each}
-          <div class="taped">
-            <img src={picture.src} alt={picture.alt} loading="lazy" />
-            <span class="tag">{picture.tag}</span>
-          </div>
-        </div>
-      {/each}
+    <!-- Shown until the 3D story is ready, so the page opens the way the story does. -->
+    <div class="stage waiting">
+      <div class="scene intro on">{@render opening()}</div>
     </div>
+    <!-- Without scripts there is no 3D story, so the plain page shows instead. -->
+    <noscript><style>.sloraffe .waiting { display: none; } .sloraffe .no-script { display: block; }</style></noscript>
+    <div class="no-script">{@render plainPage()}</div>
   {/if}
 </section>
 
@@ -959,6 +976,10 @@
     margin-top: 6px;
     font-size: 0.72em;
     color: var(--soft);
+  }
+
+  .no-script {
+    display: none;
   }
 
   .plain {
