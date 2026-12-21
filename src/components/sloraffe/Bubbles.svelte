@@ -2,9 +2,6 @@
   import { AT, ease, span } from './timeline.ts';
 
   interface Props {
-    src: string;
-    alt: string;
-    tag: string;
     /** Written in the two bubbles without a picture. */
     words: { orange: string; sleepy: string };
     raw: number;
@@ -12,47 +9,46 @@
     narrow: boolean;
   }
 
-  let { src, alt, tag, words, raw, narrow }: Props = $props();
+  let { words, raw, narrow }: Props = $props();
 
   /**
-   * The features as bubbles: the drawing they are cut from and which part of it, and where
-   * they belong on the finished drawing, as fractions of it. Giraffe first, then sloth.
+   * The features as bubbles: the doodle they are cut from and which part of it, and where
+   * the same thing is on the mood board, as fractions of it. Giraffe first, then sloth.
    */
   const BUBBLES = [
-    { from: 'giraffe', crop: '80 0 90 84', x: 0.27, y: 0.078 },
-    { from: 'giraffe', crop: '120 110 110 150', x: 0.37, y: 0.238 },
-    { from: 'giraffe', crop: '225 250 120 110', x: 0.55, y: 0.339 },
-    { word: 'orange', x: 0.87, y: 0.238 },
-    { from: 'sloth', crop: '66 215 122 82', x: 0.22, y: 0.205 },
-    { from: 'sloth', crop: '136 40 110 74', x: 0.36, y: 0.592 },
-    { word: 'sleepy', x: 0.15, y: 0.095 },
-    { from: 'sloth', crop: '380 20 110 90', x: 0.86, y: 0.643 },
+    { from: 'giraffe', crop: '80 0 90 84', x: 0.435, y: 0.095 },
+    { from: 'giraffe', crop: '120 110 110 150', x: 0.659, y: 0.52 },
+    { from: 'giraffe', crop: '225 250 120 110', x: 0.651, y: 0.76 },
+    { word: 'orange', x: 0.535, y: 0.8 },
+    { from: 'sloth', crop: '66 215 122 82', x: 0.238, y: 0.44 },
+    { from: 'sloth', crop: '136 40 110 74', x: 0.052, y: 0.73 },
+    { word: 'sleepy', x: 0.079, y: 0.075 },
+    { from: 'sloth', crop: '380 20 110 90', x: 0.215, y: 0.215 },
   ] as const;
 
-  const drawn = $derived(ease(span(raw, AT.mash + 1, AT.mash + 1.35)));
-  const tagged = $derived(ease(span(raw, AT.mash + 1.3, AT.mash + 1.5)));
+  const gone = $derived(ease(span(raw, AT.board + 1.15, AT.board + 1.4)));
 
   const placed = $derived(
     BUBBLES.map((b, i) => {
       const nth = i % 4;
       const side = i < 4 ? -1 : 1;
-      const t = ease(span(raw, AT.mash + 0.1 + nth * 0.1, AT.mash + 0.75 + nth * 0.1));
-      const [spread, step] = narrow ? [0.16, 0.17] : [0.36, 0.13];
+      const t = ease(span(raw, AT.board + 0.15 + nth * 0.1, AT.board + 0.75 + nth * 0.1));
+      const [spread, step] = narrow ? [0.16, 0.17] : [0.36, 0.1];
       const startX = 0.5 + side * (spread + (nth % 2) * step);
-      const startY = narrow ? -0.12 + nth * 0.38 : 0.08 + nth * 0.27;
+      const startY = narrow ? -0.25 + nth * 0.5 : 0.08 + nth * 0.28;
       return {
         x: startX + (b.x - startX) * t,
         // Hops on the way over.
         y: startY + (b.y - startY) * t - Math.sin(t * Math.PI) * 0.12,
-        scale: 1 - 0.3 * t,
+        scale: (1 - (narrow ? 0.45 : 0.25) * t) * (1 - 0.5 * gone),
         turn: (1 - t) * side * 8,
       };
     }),
   );
 </script>
 
-<div class="taped sheet">
-  <img {src} {alt} style:opacity={drawn} />
+<!-- Everything picked from the doodles, flying to its place on the mood board. -->
+{#if gone < 1}
   {#each BUBBLES as b, i}
     {@const p = placed[i]}
     <div
@@ -61,7 +57,7 @@
       style:left="{p.x * 100}%"
       style:top="{p.y * 100}%"
       style:transform="translate(-50%, -50%) scale({p.scale}) rotate({p.turn}deg)"
-      style:opacity={1 - drawn}
+      style:opacity={1 - gone}
       aria-hidden="true"
     >
       {#if 'word' in b}
@@ -71,25 +67,9 @@
       {/if}
     </div>
   {/each}
-  <span class="tag" style:opacity={tagged}>{tag}</span>
-</div>
+{/if}
 
 <style>
-  .sheet {
-    position: absolute;
-    left: 50%;
-    top: 44%;
-    width: min(780px, 84vw, 84vh);
-    aspect-ratio: 1300 / 939;
-    transform: translate(-50%, -50%) rotate(-1deg);
-  }
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
   .bubble {
     position: absolute;
     display: grid;

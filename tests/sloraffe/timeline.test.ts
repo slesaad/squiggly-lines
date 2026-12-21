@@ -5,13 +5,15 @@ import { AT, beatAt, featuresAt, modelAt, picksAt, sceneAt } from '../../src/com
 test('scenes come in order and cover the whole story', () => {
   const seen: string[] = [];
   for (let raw = 0; raw <= AT.end; raw += 0.01) if (seen.at(-1) !== sceneAt(raw)) seen.push(sceneAt(raw));
-  assert.deepEqual(seen, ['bowl', 'board', 'giraffe', 'sloth', 'mash', 'views', 'model', 'paint', 'photo', 'eyes']);
+  assert.deepEqual(seen, ['bowl', 'giraffe', 'sloth', 'board', 'views', 'model', 'paint', 'photo', 'eyes']);
 });
 
 test('captions change with their scene', () => {
   assert.equal(beatAt(0), undefined);
-  assert.equal(beatAt(AT.board), 'research');
-  assert.equal(beatAt(AT.mash + 1.5), 'sloraffe');
+  assert.equal(beatAt(AT.giraffe), 'giraffe');
+  assert.equal(beatAt(AT.board), 'board');
+  assert.equal(beatAt(AT.mash), 'sketch');
+  assert.equal(beatAt(AT.mash + 0.5), 'sloraffe');
   assert.equal(beatAt(AT.zoom + 0.5), 'photo');
   assert.equal(beatAt(AT.end), 'eyes');
 });
@@ -20,6 +22,7 @@ test('features are circled one at a time', () => {
   assert.equal(featuresAt(AT.giraffe, AT.giraffe), 0);
   assert.equal(featuresAt(AT.giraffe + 0.31, AT.giraffe), 1);
   assert.equal(featuresAt(AT.sloth - 0.1, AT.giraffe), 4);
+  assert.equal(featuresAt(AT.board - 0.1, AT.sloth), 4);
 });
 
 test('scrolling on picks the missing notes, scrolling back returns them', () => {

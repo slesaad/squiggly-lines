@@ -2,9 +2,9 @@
   import { onMount, tick } from 'svelte';
   import { getBase } from '../consts';
   import { goBack } from '../lib/back';
+  import Bubbles from './sloraffe/Bubbles.svelte';
   import ClassPage from './sloraffe/ClassPage.svelte';
   import Giraffe from './sloraffe/Giraffe.svelte';
-  import Mash from './sloraffe/Mash.svelte';
   import NoteBowl, { SPARE } from './sloraffe/NoteBowl.svelte';
   import Sloth from './sloraffe/Sloth.svelte';
   import { between, match, toCss, type Point } from './sloraffe/frame.ts';
@@ -52,14 +52,9 @@
     src: image('board'),
     alt: 'mood board: a sleeping sloth, a giraffe, robotic arms and ossicones, a broken heart in floating pieces, and a pencil sketch of the sloraffe',
     size: [2400, 1350] as [number, number],
-    stops: [
-      { after: 0, x: 0, y: 0, w: 2400, h: 1350 },
-      { after: 0.8, x: 15, y: 20, w: 760, h: 870 },
-      { after: 1.5, x: 0, y: 400, w: 600, h: 780 },
-      { after: 2.2, x: 1690, y: 820, w: 690, h: 510 },
-      { after: 3, x: 1650, y: 45, w: 730, h: 785 },
-    ],
   };
+  /** Where the colored drawing goes on the mood board to cover the pencil sketch, line for line. */
+  const OVER_SKETCH = { x: 1465.9, y: 2.4, w: 1270.4, h: 917.6 };
   const DRAWING = {
     src: image('drawing'),
     alt: 'colored drawing of the sloraffe asleep on a branch, next to its color palette',
@@ -104,6 +99,18 @@
   let turned = $state(false);
 
   const scene = $derived(sceneAt(raw));
+  const narrow = $derived(width <= 700);
+  const boardStops = $derived(
+    [
+      { at: AT.board, x: 0, y: 0, w: 2400, h: 1350 },
+      // Phones only have room for the arms and legs, not the robot giraffe next to them.
+      { at: AT.robot, x: 0, y: 892, w: narrow ? 620 : 1150, h: narrow ? 283 : 388 },
+      { at: AT.pieces, x: 1690, y: 820, w: 690, h: 510 },
+      { at: AT.sketch, x: 1650, y: 45, w: 730, h: 785 },
+      // Back out to the whole drawing, once it has taken the sketch's place.
+      { at: AT.mash + 0.55, ...OVER_SKETCH },
+    ].map(({ at, ...part }) => ({ after: at - AT.board, ...part })),
+  );
   const picked = $derived(picksAt(byHand, raw, SPARE));
   const zoom = $derived(photoZoomAt(raw));
   const caption = $derived.by(() => {
@@ -369,7 +376,7 @@
           </ol>
         </div>
 
-        <div class="scene intro" class:on={raw < AT.board - 0.25}>
+        <div class="scene intro" class:on={raw < AT.giraffe - 0.25}>
           <p class="title" aria-hidden="true">{title}</p>
           <p class="story" aria-hidden="true">{intro}</p>
           <NoteBowl label={bowl.label} names={NAMES} {picked} onpick={pick} />
@@ -382,17 +389,31 @@
           </p>
         </div>
 
-        <div class="scene" class:on={scene === 'board'}>
-          <ClassPage {...BOARD} tag={tags.board} t={raw - AT.board} {width} {height} {reduced} />
-        </div>
         <div class="scene animal" class:on={scene === 'giraffe'}>
           <Giraffe labels={features.giraffe} features={featuresAt(raw, AT.giraffe)} />
         </div>
         <div class="scene animal" class:on={scene === 'sloth'}>
           <Sloth labels={features.sloth} features={featuresAt(raw, AT.sloth)} />
         </div>
-        <div class="scene" class:on={scene === 'mash'}>
-          <Mash {...DRAWING} tag={tags.drawing} words={features} {raw} narrow={width <= 700} />
+        <div class="scene" class:on={scene === 'board'}>
+          <ClassPage
+            {...BOARD}
+            tag={tags.board}
+            stops={boardStops}
+            t={raw - AT.board}
+            {width}
+            {height}
+            {reduced}
+            shown={ease(span(raw, AT.board + 0.5, AT.board + 0.95))}
+            becomes={{
+              ...DRAWING,
+              ...OVER_SKETCH,
+              tag: tags.drawing,
+              done: ease(span(raw, AT.mash, AT.mash + 0.45)),
+            }}
+          >
+            <Bubbles words={features} {raw} {narrow} />
+          </ClassPage>
         </div>
         <div class="scene" style:--tilt="0.6deg" class:on={scene === 'views'}>
           <ClassPage {...VIEWS} tag={tags.views} t={raw - AT.views} {width} {height} {reduced} />
@@ -466,8 +487,16 @@
       <h1 class="title">{title}</h1>
       <p>{intro}</p>
       <p>{bowl.picked}</p>
+      <div class="plain-part">
+        <p>{parse(captions.giraffe).text}</p>
+        <Giraffe labels={features.giraffe} features={4} />
+      </div>
+      <div class="plain-part">
+        <p>{parse(captions.sloth).text}</p>
+        <Sloth labels={features.sloth} features={4} />
+      </div>
       {#each [
-        { ...BOARD, tag: tags.board, beats: ['research'] },
+        { ...BOARD, tag: tags.board, beats: ['board'] },
         { ...DRAWING, tag: tags.drawing, beats: ['sloraffe'] },
         { ...VIEWS, tag: tags.views, beats: ['views', 'height'] },
         { ...PHOTO, tag: photoNote, beats: ['body', 'photo'] },
@@ -835,6 +864,7 @@
     font-size: clamp(22px, 2.6vw, 30px);
     line-height: 1.25;
     text-align: center;
+    text-wrap: balance;
     transform: translateX(-50%);
     pointer-events: none;
   }

@@ -3,35 +3,36 @@
  * in screens. All of this is plain math, so scrolling back up undoes everything.
  */
 export const AT = {
-  board: 1,
-  giraffe: 5.2,
-  sloth: 8.6,
-  mash: 12,
-  views: 14.2,
-  body: 17,
-  spots: 18.1,
-  head: 19.6,
-  ossicones: 20.5,
-  limbs: 21.4,
-  perch: 22.4,
-  paint: 23.3,
-  photo: 25.4,
-  zoom: 26.4,
-  eyes: 27.7,
-  end: 28.4,
+  giraffe: 1,
+  sloth: 4.4,
+  board: 7.8,
+  robot: 9.6,
+  pieces: 10.4,
+  sketch: 11.2,
+  mash: 12.1,
+  views: 13.7,
+  body: 16.5,
+  spots: 17.6,
+  head: 19.1,
+  ossicones: 20,
+  limbs: 20.9,
+  perch: 21.9,
+  paint: 22.8,
+  photo: 24.9,
+  zoom: 25.9,
+  eyes: 27.2,
+  end: 27.9,
 };
 
 /** Each caption stays until the next one starts. */
 const BEATS = [
-  ['research', AT.board],
-  ['pose', AT.board + 0.8],
-  ['arms', AT.board + 1.5],
-  ['pieces', AT.board + 2.2],
-  ['sketch', AT.board + 3],
   ['giraffe', AT.giraffe],
   ['sloth', AT.sloth],
-  ['mash', AT.mash],
-  ['sloraffe', AT.mash + 1.3],
+  ['board', AT.board],
+  ['robot', AT.robot],
+  ['pieces', AT.pieces],
+  ['sketch', AT.sketch],
+  ['sloraffe', AT.mash + 0.2],
   ['views', AT.views],
   ['legs', AT.views + 0.9],
   ['height', AT.views + 1.8],
@@ -80,10 +81,9 @@ export function beatAt(raw: number): Beat | undefined {
 
 export type SceneName =
   | 'bowl'
-  | 'board'
   | 'giraffe'
   | 'sloth'
-  | 'mash'
+  | 'board'
   | 'views'
   | 'model'
   | 'paint'
@@ -96,10 +96,9 @@ export function sceneAt(raw: number): SceneName {
   if (raw >= AT.paint - LEAD) return 'paint';
   if (raw >= AT.body - LEAD) return 'model';
   if (raw >= AT.views - LEAD) return 'views';
-  if (raw >= AT.mash - LEAD) return 'mash';
+  if (raw >= AT.board - LEAD) return 'board';
   if (raw >= AT.sloth - LEAD) return 'sloth';
   if (raw >= AT.giraffe - LEAD) return 'giraffe';
-  if (raw >= AT.board - LEAD) return 'board';
   return 'bowl';
 }
 
