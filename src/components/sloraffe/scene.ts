@@ -113,6 +113,8 @@ const LIT = {
 };
 /** How far shadows reach around the middle of the model. */
 const SHADOW_REACH = 5.5;
+/** How blurred the edges of shadows are, and how dark shadows get, 0 to 1. */
+const SHADOW = { blur: 5, strength: 0.65 };
 
 /** Four flat shades, for a cartoon look. */
 function toonRamp() {
@@ -257,10 +259,13 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
 
   // Shadows are only drawn again while they can be seen.
   renderer.shadowMap.enabled = true;
+  // The kind of shadow that can be blurred by a chosen amount.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.radius = SHADOW.blur;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.03;
   const reach = sun.shadow.camera;
@@ -376,7 +381,7 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
     // Aimed at the middle of the model, so the shadows cover all of it wherever the camera looks.
     sun.target.position.set(0, 0, 0);
     sun.position.copy(from).multiplyScalar(15);
-    sun.shadow.intensity = glow;
+    sun.shadow.intensity = SHADOW.strength * glow;
     if (glow > 0) renderer.shadowMap.needsUpdate = true;
   }
 
