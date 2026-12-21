@@ -7,12 +7,13 @@
   import Giraffe from './sloraffe/Giraffe.svelte';
   import NoteBowl, { SPARE } from './sloraffe/NoteBowl.svelte';
   import Sloth from './sloraffe/Sloth.svelte';
-  import { between, match, toCss, type Point } from './sloraffe/frame.ts';
+  import { between, glide, match, stopAt, toCss, type Point, type View } from './sloraffe/frame.ts';
   import { BARE, PALETTE, advanceCoats, wants, type Paint } from './sloraffe/paint.ts';
   import type { SloraffeScene } from './sloraffe/scene.ts';
   import {
     AT,
     beatAt,
+    clamp,
     ease,
     featuresAt,
     frameStep,
@@ -51,23 +52,34 @@
   const BOARD = {
     src: image('board'),
     alt: 'mood board: a sleeping sloth, a giraffe, robotic arms and ossicones, a broken heart in floating pieces, and a pencil sketch of the sloraffe',
-    size: [2400, 1350] as [number, number],
+    x: 0,
+    y: 0,
+    w: 2400,
+    h: 1350,
   };
-  /** Where the colored drawing goes on the mood board to cover the pencil sketch, line for line. */
-  const OVER_SKETCH = { x: 1465.9, y: 2.4, w: 1270.4, h: 917.6 };
   const DRAWING = {
     src: image('drawing'),
     alt: 'colored drawing of the sloraffe asleep on a branch, next to its color palette',
+    x: 1465.9,
+    y: 2.4,
+    w: 1270.4,
+    h: 917.6,
   };
+  /**
+   * The page with all the views, in the mood board's coordinates. The colored drawing is in
+   * its corner, and lands on the pencil sketch line for line.
+   */
   const VIEWS = {
     src: image('views'),
     alt: 'front, back, side and top drawings of the sloraffe, 10 ft tall next to a person, with details of its legs and tail',
-    size: [2010, 1407] as [number, number],
-    stops: [
-      { after: 0, x: 0, y: 0, w: 2010, h: 1407 },
-      { after: 0.9, x: 1560, y: 10, w: 440, h: 645 },
-      { after: 1.8, x: 1070, y: 650, w: 720, h: 745 },
-    ],
+    x: 1298.4,
+    y: -54.5,
+    w: 3175.8,
+    h: 2223.1,
+  };
+  const viewsPart = (x: number, y: number, w: number, h: number) => {
+    const scale = VIEWS.w / 2010;
+    return { x: VIEWS.x + x * scale, y: VIEWS.y + y * scale, w: w * scale, h: h * scale };
   };
   const PHOTO = {
     src: image('print'),
@@ -76,6 +88,11 @@
     face: [[0.285, 0.32], [0.2685, 0.1206], [0.33, 0.128]] as Point[],
     tilt: -1.6,
   };
+
+  /** When the colored drawing is finished. */
+  const DRAWN = AT.mash + 0.5;
+  /** Seconds the camera takes from one part of the class pages to the next. */
+  const GLIDE = 0.9;
 
   const parse = (c: Caption) => (typeof c === 'string' ? { text: c, note: '' } : c);
 
@@ -94,23 +111,29 @@
   let coats = $state.raw(BARE);
   let eyesPainted = $state(false);
   let printStyle = $state('');
+  /** Glides from one part of the class pages to the next in its own time. */
+  let camera = $state.raw({ from: BOARD as View, to: BOARD as View, t: 1 });
+  /** How far the pencil sketch has turned into the colored drawing, 0 to 1. */
+  let drawn = $state(0);
   let sleepAt = $state.raw<Point>([0, 0]);
   /** Turned away from where the z's float next to its head. */
   let turned = $state(false);
 
   const scene = $derived(sceneAt(raw));
   const narrow = $derived(width <= 700);
-  const boardStops = $derived(
-    [
-      { at: AT.board, x: 0, y: 0, w: 2400, h: 1350 },
-      // Phones only have room for the arms and legs, not the robot giraffe next to them.
-      { at: AT.robot, x: 0, y: 892, w: narrow ? 620 : 1150, h: narrow ? 283 : 388 },
-      { at: AT.pieces, x: 1690, y: 820, w: 690, h: 510 },
-      { at: AT.sketch, x: 1650, y: 45, w: 730, h: 785 },
-      // Back out to the whole drawing, once it has taken the sketch's place.
-      { at: AT.mash + 0.55, ...OVER_SKETCH },
-    ].map(({ at, ...part }) => ({ after: at - AT.board, ...part })),
-  );
+  const stops = $derived([
+    { at: AT.board, x: 0, y: 0, w: 2400, h: 1350 },
+    // Phones only have room for the arms and legs, not the robot giraffe next to them.
+    { at: AT.robot, x: 0, y: 892, w: narrow ? 620 : 1150, h: narrow ? 283 : 388 },
+    { at: AT.pieces, x: 1690, y: 820, w: 690, h: 510 },
+    { at: AT.sketch, x: 1650, y: 45, w: 730, h: 785 },
+    // Back out to the whole drawing, once it has taken the sketch's place, then to its page.
+    { at: DRAWN, x: DRAWING.x, y: DRAWING.y, w: DRAWING.w, h: DRAWING.h },
+    { at: AT.views, ...viewsPart(0, 0, 2010, 1407) },
+    { at: AT.views + 0.9, ...viewsPart(1560, 10, 440, 645) },
+    { at: AT.views + 1.8, ...viewsPart(1070, 650, 720, 745) },
+  ]);
+  const boardShown = $derived(ease(span(raw, AT.board + 0.5, AT.board + 0.95)));
   const picked = $derived(picksAt(byHand, raw, SPARE));
   const zoom = $derived(photoZoomAt(raw));
   const caption = $derived.by(() => {
@@ -199,8 +222,22 @@
     return `transform-origin: 0 0; transform: ${toCss(points, at)}`;
   }
 
+  function lookAtPages(dt: number) {
+    const to = stopAt(stops, raw);
+    // Out of sight there is nothing to glide past.
+    if (reduced || scene !== 'board') camera = { from: to, to, t: 1 };
+    else if (to !== camera.to) camera = { from: glide(camera.from, camera.to, camera.t), to, t: 0 };
+    else if (camera.t < 1) camera = { ...camera, t: Math.min(1, camera.t + dt / GLIDE) };
+
+    // Scrolling back up, the drawing stays until the camera is back on the sketch.
+    if (drawn === 1 && raw >= AT.sketch && camera.t < 1) return;
+    const goal = ease(span(raw, AT.mash, DRAWN - 0.05));
+    drawn = reduced ? goal : drawn + clamp(goal - drawn, -dt / 0.4, dt / 0.4);
+  }
+
   /** Moves everything that takes time, rather than scrolling, on by one frame. */
   function advance(dt: number) {
+    lookAtPages(dt);
     if (raw < AT.paint - 0.4 && tapped.size) tapped = new Set();
     if (raw < AT.eyes - 0.3) eyesPainted = false;
     coats = advanceCoats(coats, raw, tapped, eyesPainted, dt, reduced);
@@ -397,26 +434,20 @@
         </div>
         <div class="scene" class:on={scene === 'board'}>
           <ClassPage
-            {...BOARD}
-            tag={tags.board}
-            stops={boardStops}
-            t={raw - AT.board}
+            pages={[
+              { ...BOARD, shown: boardShown },
+              // The drawing covers everything in view until it is all there.
+              { ...VIEWS, shown: drawn === 1 ? 1 : 0 },
+              { ...DRAWING, shown: drawn },
+            ]}
+            view={glide(camera.from, camera.to, camera.t)}
+            tag={drawn < 0.5 ? tags.board : raw < AT.views ? tags.drawing : tags.views}
+            tagged={boardShown * Math.abs(1 - 2 * drawn)}
             {width}
             {height}
-            {reduced}
-            shown={ease(span(raw, AT.board + 0.5, AT.board + 0.95))}
-            becomes={{
-              ...DRAWING,
-              ...OVER_SKETCH,
-              tag: tags.drawing,
-              done: ease(span(raw, AT.mash, AT.mash + 0.45)),
-            }}
           >
             <Bubbles words={features} {raw} {narrow} />
           </ClassPage>
-        </div>
-        <div class="scene" style:--tilt="0.6deg" class:on={scene === 'views'}>
-          <ClassPage {...VIEWS} tag={tags.views} t={raw - AT.views} {width} {height} {reduced} />
         </div>
 
         <div class="scene" class:on={scene === 'model'}>

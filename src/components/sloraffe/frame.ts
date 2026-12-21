@@ -1,22 +1,46 @@
 import { ease } from './timeline.ts';
 
-/** A part of a page to look at, and how many screens after the page appears. */
-export interface Stop {
-  after: number;
+/** The part of a page in view. */
+export interface View {
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-/** The part of the page in view, gliding from one stop to the next. */
-export function viewAt(stops: Stop[], t: number, reduced = false) {
-  const i = Math.max(0, stops.findLastIndex((s) => t >= s.after));
-  const to = stops[i];
-  const from = stops[Math.max(0, i - 1)];
-  const k = reduced ? 1 : ease((t - to.after) / 0.35);
-  const mix = (key: 'x' | 'y' | 'w' | 'h') => from[key] + (to[key] - from[key]) * k;
-  return { x: mix('x'), y: mix('y'), w: mix('w'), h: mix('h') };
+/** A part of a page to look at, from this far into the story on. */
+export interface Stop extends View {
+  at: number;
+}
+
+export const stopAt = (stops: Stop[], raw: number) => stops.findLast((s) => raw >= s.at) ?? stops[0];
+
+const mix = (a: View, b: View, k: number): View => ({
+  x: a.x + (b.x - a.x) * k,
+  y: a.y + (b.y - a.y) * k,
+  w: a.w + (b.w - a.w) * k,
+  h: a.h + (b.h - a.h) * k,
+});
+
+const holds = (a: View, b: View) =>
+  a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h;
+
+/** Everything in both views, in a shape between the two. */
+function around(a: View, b: View): View {
+  const [left, top] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+  const [wide, tall] = [Math.max(a.x + a.w, b.x + b.w) - left, Math.max(a.y + a.h, b.y + b.h) - top];
+  const shape = (a.w / a.h + b.w / b.h) / 2;
+  const [w, h] = [Math.max(wide, tall * shape), Math.max(tall, wide / shape)];
+  return { x: left - (w - wide) / 2, y: top - (h - tall) / 2, w, h };
+}
+
+/** Part of the way from one view to another, stepping back on the way between two separate parts. */
+export function glide(from: View, to: View, t: number): View {
+  if (t >= 1) return to;
+  const k = ease(t);
+  const straight = mix(from, to, k);
+  if (holds(from, to) || holds(to, from)) return straight;
+  return mix(straight, around(from, to), 0.5 * Math.sin(k * Math.PI));
 }
 
 export type Point = [number, number];

@@ -1,17 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { between, match, place, viewAt, type Point } from '../../src/components/sloraffe/frame.ts';
+import { between, match, place, glide, stopAt, type Point } from '../../src/components/sloraffe/frame.ts';
 
-const stops = [
-  { after: 0, x: 0, y: 0, w: 100, h: 50 },
-  { after: 1, x: 40, y: 10, w: 20, h: 30 },
-];
+const whole = { at: 1, x: 0, y: 0, w: 100, h: 50 };
+const left = { at: 2, x: 5, y: 10, w: 20, h: 30 };
+const right = { at: 3, x: 70, y: 10, w: 20, h: 30 };
 
-test('the page is shown whole, then moves in', () => {
-  assert.deepEqual(viewAt(stops, -0.2), { x: 0, y: 0, w: 100, h: 50 });
-  assert.deepEqual(viewAt(stops, 0.9), { x: 0, y: 0, w: 100, h: 50 });
-  assert.deepEqual(viewAt(stops, 1.5), { x: 40, y: 10, w: 20, h: 30 });
-  assert.deepEqual(viewAt(stops, 1.01, true), { x: 40, y: 10, w: 20, h: 30 });
+test('scrolling picks what to look at', () => {
+  const stops = [whole, left, right];
+  assert.equal(stopAt(stops, 0), whole);
+  assert.equal(stopAt(stops, 1.9), whole);
+  assert.equal(stopAt(stops, 2), left);
+  assert.equal(stopAt(stops, 9), right);
+});
+
+test('a glide starts and ends on its two views', () => {
+  const { at: _, ...start } = left;
+  assert.deepEqual(glide(left, right, 0), start);
+  assert.equal(glide(left, right, 1), right);
+});
+
+test('a glide moves straight in, but steps back between separate parts', () => {
+  for (let t = 0; t <= 1; t += 0.1) assert.ok(glide(whole, left, t).w <= whole.w);
+  const halfway = glide(left, right, 0.5);
+  assert.ok(halfway.w > left.w && halfway.h > left.h);
 });
 
 const near = (a: Point, b: Point) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-6, `${a} is not ${b}`));

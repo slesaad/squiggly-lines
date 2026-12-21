@@ -84,7 +84,6 @@ export type SceneName =
   | 'giraffe'
   | 'sloth'
   | 'board'
-  | 'views'
   | 'model'
   | 'paint'
   | 'photo'
@@ -95,7 +94,6 @@ export function sceneAt(raw: number): SceneName {
   if (raw >= AT.photo) return 'photo';
   if (raw >= AT.paint - LEAD) return 'paint';
   if (raw >= AT.body - LEAD) return 'model';
-  if (raw >= AT.views - LEAD) return 'views';
   if (raw >= AT.board - LEAD) return 'board';
   if (raw >= AT.sloth - LEAD) return 'sloth';
   if (raw >= AT.giraffe - LEAD) return 'giraffe';
