@@ -43,6 +43,24 @@ export function glide(from: View, to: View, t: number): View {
   return mix(straight, around(from, to), 0.5 * Math.sin(k * Math.PI));
 }
 
+/** Every class page is on one sheet of paper, taped here on the screen and a little askew. */
+export const SHEET = { x: 0.5, y: 0.42, tilt: -0.8 };
+
+/** Pixels per unit of the page, so that the part in view fills the sheet. */
+export const sheetScale = (view: View, width: number, height: number) =>
+  Math.min(Math.min(width * 0.86, 1040) / view.w, (height * 0.62) / view.h);
+
+/** Where a point of the page is on the screen. */
+export function onSheet([x, y]: Point, view: View, width: number, height: number): Point {
+  const scale = sheetScale(view, width, height);
+  const [dx, dy] = [(x - view.x - view.w / 2) * scale, (y - view.y - view.h / 2) * scale];
+  const angle = (SHEET.tilt * Math.PI) / 180;
+  return [
+    width * SHEET.x + dx * Math.cos(angle) - dy * Math.sin(angle),
+    height * SHEET.y + dx * Math.sin(angle) + dy * Math.cos(angle),
+  ];
+}
+
 export type Point = [number, number];
 
 export interface Placement {

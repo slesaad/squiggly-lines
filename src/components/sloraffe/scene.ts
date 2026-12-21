@@ -21,6 +21,8 @@ export interface SloraffeScene {
   render(view: SceneView): void;
   /** The nose and the tops of the ossicones on screen, as last rendered. */
   facePoints(): Point[];
+  /** The nose, the tops of the ossicones, the top of the back and the two nearest feet, as last rendered. */
+  bodyPoints(): Point[];
   /** Just above the sleeping head on screen, as last rendered. */
   aboveHead(): Point;
   hitsEyes(x: number, y: number): boolean;
@@ -332,6 +334,18 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
   noseMesh.geometry.computeBoundingBox();
   const nose = noseMesh.geometry.boundingBox!.getCenter(new THREE.Vector3()).add(head.pivot);
 
+  /** The highest (1) or lowest (-1) point of a part. */
+  function tip({ pieces, pivot }: Part, side: 1 | -1) {
+    let best = new THREE.Vector3(0, -side * Infinity, 0);
+    for (const { goal } of pieces) {
+      for (let i = 0; i < goal.length; i += 3) {
+        if ((goal[i + 1] - best.y) * side > 0) best = new THREE.Vector3().fromArray(goal, i);
+      }
+    }
+    return best.add(pivot);
+  }
+  const silhouette = [nose, ...OSSICONE_TOPS, tip(parts.body, 1), tip(parts.legA, -1), tip(parts.legD, -1)];
+
   /** Pushes a part out of a plain ball: 0 is the ball, 1 the finished shape. */
   function shape(part: Part, amount: number, radius: number, middle: THREE.Vector3) {
     if (part.shape === amount) return;
@@ -456,6 +470,8 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
     },
 
     facePoints: () => [nose, ...OSSICONE_TOPS].map(onScreen),
+
+    bodyPoints: () => silhouette.map(onScreen),
 
     aboveHead: () => onScreen(new THREE.Vector3(0.8, 3, 3.1)),
 

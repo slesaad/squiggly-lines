@@ -5,7 +5,7 @@ import { AT, beatAt, featuresAt, modelAt, picksAt, sceneAt } from '../../src/com
 test('scenes come in order and cover the whole story', () => {
   const seen: string[] = [];
   for (let raw = 0; raw <= AT.end; raw += 0.01) if (seen.at(-1) !== sceneAt(raw)) seen.push(sceneAt(raw));
-  assert.deepEqual(seen, ['bowl', 'giraffe', 'sloth', 'board', 'model', 'paint', 'photo', 'eyes']);
+  assert.deepEqual(seen, ['bowl', 'doodles', 'board', 'model', 'paint', 'photo', 'eyes']);
 });
 
 test('captions change with their scene', () => {

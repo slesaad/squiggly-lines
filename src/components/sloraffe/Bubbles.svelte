@@ -1,88 +1,96 @@
 <script lang="ts">
-  import { AT, ease, span } from './timeline.ts';
+  import { GIRAFFE, SLOTH, type Spot } from './doodles.ts';
+  import { onSheet, sheetScale, type View } from './frame.ts';
+  import { ease, span } from './timeline.ts';
 
   interface Props {
     /** Written in the two bubbles without a picture. */
     words: { orange: string; sleepy: string };
-    raw: number;
-    /** Phones start the bubbles closer together, on the taller part of the screen. */
-    narrow: boolean;
+    /** From on the doodles (0), to on the mood board (1), to gone (1.4). */
+    landing: number;
+    /** Where the doodles are. */
+    doodles: { giraffe: Spot; sloth: Spot };
+    /** The part of the mood board in view. */
+    view: View;
+    width: number;
+    height: number;
   }
 
-  let { words, raw, narrow }: Props = $props();
+  let { words, landing, doodles, view, width, height }: Props = $props();
 
   /**
-   * The features as bubbles: the doodle they are cut from and which part of it, and where
-   * the same thing is on the mood board, as fractions of it. Giraffe first, then sloth.
+   * The circled features: the part of the doodle inside the circle, and where the same thing
+   * is on the mood board.
    */
   const BUBBLES = [
-    { from: 'giraffe', crop: '80 0 90 84', x: 0.435, y: 0.095 },
-    { from: 'giraffe', crop: '120 110 110 150', x: 0.659, y: 0.52 },
-    { from: 'giraffe', crop: '225 250 120 110', x: 0.651, y: 0.76 },
-    { word: 'orange', x: 0.535, y: 0.8 },
-    { from: 'sloth', crop: '66 215 122 82', x: 0.238, y: 0.44 },
-    { from: 'sloth', crop: '136 40 110 74', x: 0.052, y: 0.73 },
-    { word: 'sleepy', x: 0.079, y: 0.075 },
-    { from: 'sloth', crop: '380 20 110 90', x: 0.215, y: 0.215 },
+    { from: 'giraffe', crop: [80, 0, 90, 84], to: [1044, 128] },
+    { from: 'sloth', crop: [66, 215, 122, 82], to: [571, 594] },
+    { from: 'giraffe', crop: [115, 115, 110, 150], to: [1582, 702] },
+    { from: 'sloth', crop: [136, 34, 110, 74], to: [125, 985] },
+    { from: 'giraffe', crop: [225, 250, 120, 110], to: [1562, 1026] },
+    { from: 'sloth', crop: [380, 20, 110, 90], to: [516, 290] },
+    { from: 'giraffe', crop: [-5, 400, 90, 90], to: [1284, 1080], word: 'orange' },
+    { from: 'sloth', crop: [-20, 160, 80, 80], to: [190, 101], word: 'sleepy' },
   ] as const;
 
-  const gone = $derived(ease(span(raw, AT.board + 1.15, AT.board + 1.4)));
+  const gone = $derived(ease(span(landing, 1.15, 1.4)));
 
   const placed = $derived(
-    BUBBLES.map((b, i) => {
-      const nth = i % 4;
-      const side = i < 4 ? -1 : 1;
-      const t = ease(span(raw, AT.board + 0.15 + nth * 0.1, AT.board + 0.75 + nth * 0.1));
-      const [spread, step] = narrow ? [0.16, 0.17] : [0.36, 0.1];
-      const startX = 0.5 + side * (spread + (nth % 2) * step);
-      const startY = narrow ? -0.25 + nth * 0.5 : 0.08 + nth * 0.28;
+    BUBBLES.map(({ from, crop: [x, y, w, h], to }, i) => {
+      const t = ease(span(landing, 0.05 + i * 0.05, 0.65 + i * 0.05));
+      const spot = doodles[from];
+      const box = from === 'giraffe' ? GIRAFFE : SLOTH;
+      const start = [spot.x + (x + w / 2 - box[0]) * spot.scale, spot.y + (y + h / 2 - box[1]) * spot.scale];
+      const end = onSheet([to[0], to[1]], view, width, height);
+      // Starts at the size of the doodle, so that it lifts right off it.
+      const big = Math.max(w, h) * spot.scale;
+      const small = Math.max(40, view.w * sheetScale(view, width, height) * 0.075);
       return {
-        x: startX + (b.x - startX) * t,
+        x: start[0] + (end[0] - start[0]) * t,
         // Hops on the way over.
-        y: startY + (b.y - startY) * t - Math.sin(t * Math.PI) * 0.12,
-        scale: (1 - (narrow ? 0.45 : 0.25) * t) * (1 - 0.5 * gone),
-        turn: (1 - t) * side * 8,
+        y: start[1] + (end[1] - start[1]) * t - Math.sin(t * Math.PI) * height * 0.07,
+        size: (big + (small - big) * t) * (1 - 0.5 * gone),
       };
     }),
   );
 </script>
 
-<!-- Everything picked from the doodles, flying to its place on the mood board. -->
-{#if gone < 1}
-  {#each BUBBLES as b, i}
-    {@const p = placed[i]}
-    <div
-      class="bubble"
-      class:orange={'word' in b && b.word === 'orange'}
-      style:left="{p.x * 100}%"
-      style:top="{p.y * 100}%"
-      style:transform="translate(-50%, -50%) scale({p.scale}) rotate({p.turn}deg)"
-      style:opacity={1 - gone}
-      aria-hidden="true"
-    >
-      {#if 'word' in b}
-        {words[b.word]}
-      {:else}
-        <svg viewBox={b.crop}><use href="#sloraffe-{b.from}" /></svg>
-      {/if}
-    </div>
-  {/each}
-{/if}
+<!-- Everything circled on the doodles, flying to its place on the mood board. -->
+{#each BUBBLES as b, i}
+  {@const { x, y, size } = placed[i]}
+  <div
+    class="bubble"
+    class:orange={'word' in b && b.word === 'orange'}
+    style:left="{x}px"
+    style:top="{y}px"
+    style:width="{size}px"
+    style:height="{size}px"
+    style:font-size="{size * 0.18}px"
+    style:opacity={1 - gone}
+    aria-hidden="true"
+  >
+    {#if 'word' in b}
+      {words[b.word]}
+    {:else}
+      <svg viewBox={b.crop.join(' ')}><use href="#sloraffe-{b.from}" /></svg>
+    {/if}
+  </div>
+{/each}
 
 <style>
   .bubble {
     position: absolute;
     display: grid;
     place-items: center;
-    width: 104px;
-    height: 104px;
     overflow: hidden;
-    font-size: 17px;
     line-height: 1;
+    white-space: nowrap;
     color: var(--accent);
     background: var(--card);
-    border: 3px solid var(--accent);
+    box-shadow: 0 0 0 3px var(--accent);
     border-radius: 48% 52% 50% 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
   }
 
   .bubble svg {
@@ -93,13 +101,5 @@
   .orange {
     color: #2a1a08;
     background: var(--orange);
-  }
-
-  @media (max-width: 700px), (max-height: 520px) {
-    .bubble {
-      width: 72px;
-      height: 72px;
-      font-size: 13px;
-    }
   }
 </style>

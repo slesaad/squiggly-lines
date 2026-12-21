@@ -1,6 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { View } from './frame.ts';
+  import { SHEET, sheetScale, type View } from './frame.ts';
 
   interface Page extends View {
     src: string;
@@ -19,17 +18,22 @@
     tagged: number;
     width: number;
     height: number;
-    /** Lies on the sheet, above the pages. */
-    children?: Snippet;
   }
 
-  let { pages, view, tag, tagged, width, height, children }: Props = $props();
+  let { pages, view, tag, tagged, width, height }: Props = $props();
 
-  const scale = $derived(Math.min(Math.min(width * 0.86, 1040) / view.w, (height * 0.62) / view.h));
+  const scale = $derived(sheetScale(view, width, height));
 </script>
 
 <!-- One sheet of paper that shows part of the pages from the class. -->
-<div class="taped" style:width="{view.w * scale}px" style:height="{view.h * scale}px">
+<div
+  class="taped"
+  style:left="{SHEET.x * 100}%"
+  style:top="{SHEET.y * 100}%"
+  style:width="{view.w * scale}px"
+  style:height="{view.h * scale}px"
+  style:transform="translate(-50%, -50%) rotate({SHEET.tilt}deg)"
+>
   <div class="window">
     {#each pages as page (page.src)}
       <img
@@ -42,16 +46,12 @@
       />
     {/each}
   </div>
-  {@render children?.()}
   <span class="tag" style:opacity={tagged}>{tag}</span>
 </div>
 
 <style>
   .taped {
     position: absolute;
-    left: 50%;
-    top: 42%;
-    transform: translate(-50%, -50%) rotate(-0.8deg);
   }
 
   .window {

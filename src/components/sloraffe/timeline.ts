@@ -19,9 +19,9 @@ export const AT = {
   perch: 21.9,
   paint: 22.8,
   photo: 24.9,
-  zoom: 25.9,
-  eyes: 27.2,
-  end: 27.9,
+  zoom: 26.2,
+  eyes: 27.5,
+  end: 28.2,
 };
 
 /** Each caption stays until the next one starts. */
@@ -55,6 +55,9 @@ const LEAD = 0.1;
 
 export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 
+/** Follows a goal, moving no further than `step` at a time. */
+export const chase = (from: number, goal: number, step: number) => from + clamp(goal - from, -step, step);
+
 /** How far `raw` is between two points, 0 to 1. */
 export const span = (raw: number, from: number, to: number) => clamp((raw - from) / (to - from));
 
@@ -81,8 +84,7 @@ export function beatAt(raw: number): Beat | undefined {
 
 export type SceneName =
   | 'bowl'
-  | 'giraffe'
-  | 'sloth'
+  | 'doodles'
   | 'board'
   | 'model'
   | 'paint'
@@ -95,8 +97,7 @@ export function sceneAt(raw: number): SceneName {
   if (raw >= AT.paint - LEAD) return 'paint';
   if (raw >= AT.body - LEAD) return 'model';
   if (raw >= AT.board - LEAD) return 'board';
-  if (raw >= AT.sloth - LEAD) return 'sloth';
-  if (raw >= AT.giraffe - LEAD) return 'giraffe';
+  if (raw >= AT.giraffe - LEAD) return 'doodles';
   return 'bowl';
 }
 

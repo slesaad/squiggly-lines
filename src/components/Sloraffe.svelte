@@ -7,12 +7,14 @@
   import Giraffe from './sloraffe/Giraffe.svelte';
   import NoteBowl, { SPARE } from './sloraffe/NoteBowl.svelte';
   import Sloth from './sloraffe/Sloth.svelte';
+  import { GIRAFFE, SLOTH, doodlesAt } from './sloraffe/doodles.ts';
   import { between, glide, match, stopAt, toCss, type Point, type View } from './sloraffe/frame.ts';
   import { BARE, PALETTE, advanceCoats, wants, type Paint } from './sloraffe/paint.ts';
   import type { SloraffeScene } from './sloraffe/scene.ts';
   import {
     AT,
     beatAt,
+    chase,
     clamp,
     ease,
     featuresAt,
@@ -86,6 +88,8 @@
     alt: 'the small 3d printed sloraffe, painted orange and brown, asleep on a green branch',
     /** The nose and the tops of the ossicones, as fractions of the photo. */
     face: [[0.285, 0.32], [0.2685, 0.1206], [0.33, 0.128]] as Point[],
+    /** The same as the model's silhouette points: face, top of the back, and the two nearest feet. */
+    body: [[0.285, 0.32], [0.2685, 0.1206], [0.33, 0.128], [0.615, 0.18], [0.56, 0.82], [0.652, 0.825]] as Point[],
     tilt: -1.6,
   };
 
@@ -115,6 +119,12 @@
   let camera = $state.raw({ from: BOARD as View, to: BOARD as View, t: 1 });
   /** How far the pencil sketch has turned into the colored drawing, 0 to 1. */
   let drawn = $state(0);
+  /** How far the sloth has come in next to the giraffe, 0 to 1. */
+  let together = $state(0);
+  /** How far the circled features are on their way to the mood board, 0 to 1.4. */
+  let landing = $state(0);
+  /** How far the photo has taken the model's place and gone to hang in its own, 0 to 1. */
+  let arrived = $state(0);
   let sleepAt = $state.raw<Point>([0, 0]);
   /** Turned away from where the z's float next to its head. */
   let turned = $state(false);
@@ -133,16 +143,21 @@
     { at: AT.views + 0.9, ...viewsPart(1560, 10, 440, 645) },
     { at: AT.views + 1.8, ...viewsPart(1070, 650, 720, 745) },
   ]);
-  const boardShown = $derived(ease(span(raw, AT.board + 0.5, AT.board + 0.95)));
+  const boardShown = $derived(ease(span(landing, 0.5, 0.95)));
+  const pageView = $derived(glide(camera.from, camera.to, camera.t));
+  const doodles = $derived(doodlesAt(width, height, together));
   const picked = $derived(picksAt(byHand, raw, SPARE));
   const zoom = $derived(photoZoomAt(raw));
+  /** Scrolling back up, the photo stays until it has turned back into the model. */
+  const photoUp = $derived(scene === 'photo' || (scene === 'paint' && arrived > 0));
   const caption = $derived.by(() => {
     const beat = beatAt(raw);
     if (!beat) return undefined;
     return parse(beat === 'eyes' && eyesPainted ? done : captions[beat]);
   });
   const modelOpacity = $derived.by(() => {
-    if (raw < AT.body - 0.1 || (raw >= AT.photo && raw < AT.zoom)) return 0;
+    if (raw < AT.body - 0.1) return 0;
+    if (photoUp && raw < AT.zoom) return 1 - ease(span(arrived, 0.3, 0.42));
     return scene === 'photo' ? ease(span(zoom, 0.45, 0.8)) : 1;
   });
 
@@ -196,20 +211,23 @@
     modelLayer?.focus({ preventScroll: true });
   }
 
-  /** Lays the photo's face over the model's face, more and more closely. */
-  function zoomPhoto(target: Point[]) {
+  /**
+   * The photo starts out over the finished model, body on body, and goes to hang in its own
+   * place. Later it moves in until its face is over the model's face.
+   */
+  function placePhoto(sloraffe: SloraffeScene) {
     if (!print) return '';
     const img = print.querySelector('img')!;
     // The picture's place is measured inside the white border, which turns and grows with it.
-    const points = PHOTO.face.map(([x, y]): Point => [
+    const points = (zoom ? PHOTO.face : PHOTO.body).map(([x, y]): Point => [
       print!.clientLeft + img.offsetLeft + x * img.offsetWidth,
       print!.clientTop + img.offsetTop + y * img.offsetHeight,
     ]);
-    // Where the photo hangs before it moves: its own spot, tilted around its middle.
+    // Where the photo hangs: its own spot, tilted around its middle.
     const angle = (PHOTO.tilt * Math.PI) / 180;
     const [w, h] = [print.offsetWidth, print.offsetHeight];
     const [x, y] = [0, 1].map((k) => points.reduce((sum, p) => sum + p[k], 0) / points.length);
-    const rest = {
+    const hung = {
       scale: 1,
       angle,
       middle: [
@@ -217,7 +235,9 @@
         print.offsetTop + (x - w / 2) * Math.sin(angle) + (y - h / 2) * Math.cos(angle),
       ] as Point,
     };
-    const at = between(rest, match(points, target), ease(zoom / 0.85));
+    const at = zoom
+      ? between(hung, match(points, sloraffe.facePoints()), ease(zoom / 0.85))
+      : between(match(points, sloraffe.bodyPoints()), hung, ease(span(arrived, 0.4, 1)));
     at.middle = [at.middle[0] - print.offsetLeft, at.middle[1] - print.offsetTop];
     return `transform-origin: 0 0; transform: ${toCss(points, at)}`;
   }
@@ -232,12 +252,17 @@
     // Scrolling back up, the drawing stays until the camera is back on the sketch.
     if (drawn === 1 && raw >= AT.sketch && camera.t < 1) return;
     const goal = ease(span(raw, AT.mash, DRAWN - 0.05));
-    drawn = reduced ? goal : drawn + clamp(goal - drawn, -dt / 0.4, dt / 0.4);
+    drawn = reduced ? goal : chase(drawn, goal, dt / 0.4);
   }
 
   /** Moves everything that takes time, rather than scrolling, on by one frame. */
   function advance(dt: number) {
     lookAtPages(dt);
+    const pace = reduced ? Infinity : dt;
+    together = chase(together, raw >= AT.sloth - 0.1 ? 1 : 0, pace / 0.9);
+    // Landed bubbles disappear on their own, so that none stay half gone.
+    landing = chase(landing, raw < AT.board + 1.15 ? clamp(raw - AT.board, 0, 1.15) : 1.4, pace / 0.8);
+    arrived = raw >= AT.zoom ? 1 : chase(arrived, span(raw, AT.photo, AT.photo + 0.7), pace / 1.1);
     if (raw < AT.paint - 0.4 && tapped.size) tapped = new Set();
     if (raw < AT.eyes - 0.3) eyesPainted = false;
     coats = advanceCoats(coats, raw, tapped, eyesPainted, dt, reduced);
@@ -305,14 +330,14 @@
       last = now;
       raw = rawFromScroll(scroller.scrollTop, height);
       advance(dt);
-      if (raw >= AT.body - 0.2 && (raw < AT.photo + 0.1 || raw >= AT.zoom)) {
+      if (raw >= AT.body - 0.2 && (arrived < 1 || raw >= AT.zoom)) {
         const hint = raw >= AT.eyes - 0.1 && !eyesPainted;
         // The model is about to disappear behind the photo; it moves in on the face after that.
         sloraffe.render({ pose: modelAt(raw, reduced), coats, yaw, face: raw < AT.zoom ? 0 : face, hint });
         sleepAt = sloraffe.aboveHead();
         turned = Math.cos(yaw) < 0.95;
       }
-      printStyle = zoom && scene === 'photo' && !reduced ? zoomPhoto(sloraffe.facePoints()) : '';
+      printStyle = photoUp && !reduced ? placePhoto(sloraffe) : '';
     };
 
     const resume = () => {
@@ -426,11 +451,22 @@
           </p>
         </div>
 
-        <div class="scene animal" class:on={scene === 'giraffe'}>
-          <Giraffe labels={features.giraffe} features={featuresAt(raw, AT.giraffe)} />
-        </div>
-        <div class="scene animal" class:on={scene === 'sloth'}>
-          <Sloth labels={features.sloth} features={featuresAt(raw, AT.sloth)} />
+        <div class="scene" class:on={scene === 'doodles'}>
+          {#each [{ at: doodles.giraffe, box: GIRAFFE }, { at: doodles.sloth, box: SLOTH }] as { at, box }, i}
+            <div
+              class="doodle"
+              style:left="{at.x}px"
+              style:top="{at.y}px"
+              style:width="{box[2] * at.scale}px"
+              style:height="{box[3] * at.scale}px"
+            >
+              {#if i}
+                <Sloth labels={features.sloth} features={featuresAt(raw, AT.sloth)} />
+              {:else}
+                <Giraffe labels={features.giraffe} features={featuresAt(raw, AT.giraffe)} />
+              {/if}
+            </div>
+          {/each}
         </div>
         <div class="scene" class:on={scene === 'board'}>
           <ClassPage
@@ -440,15 +476,16 @@
               { ...VIEWS, shown: drawn === 1 ? 1 : 0 },
               { ...DRAWING, shown: drawn },
             ]}
-            view={glide(camera.from, camera.to, camera.t)}
+            view={pageView}
             tag={drawn < 0.5 ? tags.board : raw < AT.views ? tags.drawing : tags.views}
             tagged={boardShown * Math.abs(1 - 2 * drawn)}
             {width}
             {height}
-          >
-            <Bubbles words={features} {raw} {narrow} />
-          </ClassPage>
+          />
         </div>
+        {#if (scene === 'board' || landing > 0) && landing < 1.4}
+          <Bubbles words={features} {landing} {doodles} view={pageView} {width} {height} />
+        {/if}
 
         <div class="scene" class:on={scene === 'model'}>
           <span class="tag model-tag">{tags.model}</span>
@@ -475,15 +512,15 @@
           </div>
         </div>
 
-        <div class="scene" class:on={scene === 'photo'}>
+        <div class="scene" class:on={photoUp}>
           <figure
             class="taped print"
             style="--tilt: {PHOTO.tilt}deg; {printStyle}"
-            style:opacity={1 - ease(span(zoom, 0.65, 1))}
+            style:opacity={ease(span(arrived, 0, 0.35)) * (1 - ease(span(zoom, 0.65, 1)))}
             bind:this={print}
           >
             <img src={PHOTO.src} alt={PHOTO.alt} width="2000" height="1045" />
-            <figcaption style:opacity={zoom > 0.02 ? 0 : 1}>{photoNote}</figcaption>
+            <figcaption style:opacity={zoom > 0.02 || arrived < 0.95 ? 0 : 1}>{photoNote}</figcaption>
           </figure>
         </div>
 
@@ -505,7 +542,7 @@
 
         {#if caption}
           <!-- On a strip of paper while the photo passes behind it. -->
-          <div class="caption" class:strip={zoom > 0.04 && zoom < 0.97} aria-hidden="true">
+          <div class="caption" class:strip={photoUp && (zoom > 0.04 ? zoom < 0.97 : arrived < 0.9)} aria-hidden="true">
             {#key caption.text}
               <p>{caption.text}{#if caption.note}<small>{caption.note}</small>{/if}</p>
             {/key}
@@ -716,16 +753,13 @@
     white-space: nowrap;
   }
 
-  .animal {
-    display: grid;
-    place-items: center;
-    padding: 56px 12px 130px;
+  .doodle {
+    position: absolute;
   }
 
-  .animal > :global(svg) {
-    width: min(620px, 96vw);
+  .doodle :global(svg) {
+    width: 100%;
     height: 100%;
-    max-height: 72vh;
     overflow: visible;
   }
 
@@ -1001,14 +1035,6 @@
     .caption {
       bottom: 12px;
       font-size: 19px;
-    }
-
-    .animal {
-      padding: 14px 12px 64px;
-    }
-
-    .animal > :global(svg) {
-      max-height: 78vh;
     }
 
     .palette {
