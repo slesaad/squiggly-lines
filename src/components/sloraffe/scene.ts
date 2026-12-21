@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Point } from './frame.ts';
 import MODEL from './model.json';
 import { PALETTE, type Coats, type Paint } from './paint.ts';
-import type { ModelPose } from './timeline.ts';
+import { span, type ModelPose } from './timeline.ts';
 
 export interface SceneView {
   pose: ModelPose;
@@ -184,6 +184,39 @@ function dashes(geometry: THREE.BufferGeometry) {
   return group;
 }
 
+/** Where each sleeping eye goes: the middle of its bandit patch, and the way the patch faces. */
+const EYES = [
+  { middle: new THREE.Vector3(0.96, 1.88, 2.76), facing: new THREE.Vector3(0.7, -0.25, 0.67) },
+  { middle: new THREE.Vector3(1.09, 1.58, 1.88), facing: new THREE.Vector3(0.77, -0.63, -0.15) },
+];
+const LID = { width: 0.36, sag: 0.075, thickness: 0.016, segments: 24, sides: 6 };
+
+/** Closed eyes, one soft curve on each bandit patch, like in the drawing. */
+function sleepingEyes(patches: THREE.BufferGeometry, pivot: THREE.Vector3, material: THREE.Material) {
+  const surface = new THREE.Mesh(patches, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const across = OSSICONE_TOPS[1].clone().sub(OSSICONE_TOPS[0]);
+  const ray = new THREE.Raycaster();
+  return EYES.map(({ middle, facing }) => {
+    const out = facing.clone().normalize();
+    const right = across.clone().projectOnPlane(out).normalize();
+    const up = out.clone().cross(right);
+    if (up.y < 0) up.negate();
+    const points = Array.from({ length: 13 }, (_, i) => {
+      const x = i / 6 - 1;
+      const point = middle
+        .clone()
+        .sub(pivot)
+        .addScaledVector(right, (x * LID.width) / 2)
+        .addScaledVector(up, LID.sag * (x * x - 0.5));
+      // The patches are faceted, so each point is dropped onto the surface below it.
+      ray.set(point.clone().addScaledVector(out, 0.5), out.clone().negate());
+      return (ray.intersectObject(surface)[0]?.point ?? point).clone().addScaledVector(out, 0.008);
+    });
+    const curve = new THREE.CatmullRomCurve3(points);
+    return new THREE.Mesh(new THREE.TubeGeometry(curve, LID.segments, LID.thickness, LID.sides), material);
+  });
+}
+
 export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new THREE.Scene();
@@ -242,6 +275,8 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
   const eyes = head.pieces.find((p) => p.paint === 'eyes')!.mesh;
   const hint = dashes(eyes.geometry);
   head.group.add(hint);
+  const lids = sleepingEyes(eyes.geometry, head.pivot, new THREE.MeshBasicMaterial({ color: INK.light }));
+  head.group.add(...lids);
   const noseMesh = head.pieces.find((p) => p.paint === 'nose')!.mesh;
   noseMesh.geometry.computeBoundingBox();
   const nose = noseMesh.geometry.boundingBox!.getCenter(new THREE.Vector3()).add(head.pivot);
@@ -321,6 +356,12 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
       for (const [paint, { uniforms }] of Object.entries(clays)) uniforms.coat.value = coats[paint as Paint];
       clays.eyes.uniforms.faceCoat.value = coats.orange;
       hint.visible = showHint;
+      // Drawn on from one end to the other once the patches around them are painted.
+      const drawn = Math.round(span(coats.eyes, 0.6, 1) * LID.segments);
+      for (const lid of lids) {
+        lid.visible = drawn > 0;
+        lid.geometry.setDrawRange(0, drawn * LID.sides * 6);
+      }
 
       rig.rotation.y = pose.turn + yaw;
       rig.position.copy(CENTER).negate().applyAxisAngle(UP, rig.rotation.y);
@@ -330,7 +371,7 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
         Math.max(tall, wide / camera.aspect) / 2 / Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
       const distance = THREE.MathUtils.lerp(fit(7.7, 6.3) * (1 - 0.32 * pose.close), fit(3.3, 2.7), face);
       target.copy(BODY).sub(CENTER).applyAxisAngle(UP, rig.rotation.y).multiplyScalar(pose.close);
-      target.y -= 0.45 * (1 - face);
+      target.y -= 0.65 * (1 - face);
       target.lerp(FACE.clone().sub(CENTER), face);
       direction.copy(SIDE_VIEW).lerp(FACE_VIEW, face).normalize();
       camera.position.copy(direction).multiplyScalar(distance).add(target);

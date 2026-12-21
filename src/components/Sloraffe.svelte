@@ -441,7 +441,7 @@
               class="sleep"
               class:turned
               style:left="{Math.max(8, sleepAt[0] - 95)}px"
-              style:top="{Math.max(56, sleepAt[1] - 30)}px"
+              style:top="{Math.max(8, sleepAt[1] - 30)}px"
               aria-hidden="true"
             >
               <span>z</span><span>z</span><span>z</span>
@@ -710,7 +710,7 @@
     right: auto;
     bottom: auto;
     left: 50%;
-    top: 5%;
+    top: 3%;
     transform: translateX(-50%) rotate(-2deg);
   }
 
@@ -959,6 +959,10 @@
       left: auto;
       right: 20px;
       transform: rotate(2deg);
+    }
+
+    .sleep {
+      font-size: 19px;
     }
 
     .paint-eyes {
