@@ -1,0 +1,73 @@
+---
+title: sloraffe
+date: 2026-12-21
+category: art
+excerpt: what happens when you give a sloth a long neck?
+fullscreen: true
+---
+
+import Sloraffe from '../../components/Sloraffe.svelte';
+
+{/*
+  All the words are here. A caption is either 'text', or { text, note } with a smaller line under it.
+  They are listed in the order they show up.
+*/}
+
+<Sloraffe
+  client:load
+  title="sloraffe"
+  intro="back in fall 2021, i took an animation class at the university. one day the teacher brought a bowl of paper notes with animal names on them, and made each of us pick two."
+  bowl={{
+    label: 'animal names',
+    pick: 'go on, pick two!',
+    another: 'one more',
+    picked: 'the homework was: design an animal that is a combination of the two.',
+    scroll: 'scroll ↓',
+  }}
+  features={{
+    giraffe: ['ossicones', 'long neck', 'brown spots', 'beautiful\norange color'],
+    sloth: ['lazy bandit eyes', 'living and\nhanging on\ntrees', 'the paws', 'lethargic'],
+    orange: 'orange!',
+    sleepy: 'z z z',
+  }}
+  captions={{
+    giraffe: 'i started by picking out the main features of each. giraffe first',
+    sloth: 'and the sloth',
+    board: 'then i put it all on a mood board!!',
+    robot: 'plus some robot stuff',
+    pieces: 'broken floating pieces for the body',
+    sketch: 'then a rough sketch',
+    sloraffe: 'sloth + giraffe = sloraffe!',
+    views: 'then i drew all the views',
+    legs: 'and the legs and the tail',
+    height: "10 ft tall! that's me next to it",
+    body: {
+      text: 'then i had to 3d model it, in maya. made an organic shape for the body',
+      note: 'organic shapes are really hard in 3d',
+    },
+    spots: 'for the spots, i drew polygons on the body',
+    pull: 'and extruded them out',
+    head: 'some egg shapes and cylinders for the neck, and another organic shape for the face',
+    ossicones: 'pulled out the ossicones too',
+    limbs: {
+      text: 'more conical frustums and egg shapes for the legs and tail',
+      note: "i don't remember how i did the paws 😅",
+    },
+    perch: 'and a branch to sleep on',
+    paint: { text: 'now paint it! tap the colors', note: "they're from my drawing" },
+    photo: {
+      text: 'and i 3d printed and painted it for real',
+      note: "but i was afraid to paint the bandit eyes. face is the hardest to paint and i didn't wanna mess it up",
+    },
+    eyes: 'so you do it',
+  }}
+  tags={{
+    board: 'original mood board, fall 2021',
+    drawing: 'original drawing, fall 2021',
+    views: 'original drawings, fall 2021',
+    model: 'original maya model, fall 2021',
+  }}
+  photoNote="the real one!"
+  paintEyes="paint the bandit eyes"
+  done={{ text: 'tada! finally finished!!', note: 'drag to spin' }}
+/>
