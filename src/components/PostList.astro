@@ -3,18 +3,20 @@ import type { CollectionEntry } from 'astro:content';
 import PostCard from './PostCard.astro';
 import Pagination from './Pagination.astro';
 import { getBase } from '../consts';
-import { getCategories } from '../lib/posts';
+import { getCategories, getSortedPosts } from '../lib/posts';
 
 interface Props {
   posts: CollectionEntry<'posts'>[];
   /** Active category filter; undefined means "all". */
   category?: string;
-  /** Index of the first post on this page, so numbering continues across pages. */
-  start?: number;
   page?: { url: { prev?: string; next?: string } };
 }
 
-const { posts, category, start = 0, page } = Astro.props;
+const { posts, category, page } = Astro.props;
+// Posts are numbered by date, oldest first, so the newest has the highest number
+// and a post keeps its number on every page and in every category.
+const newestFirst = (await getSortedPosts()).map((p) => p.id);
+const numberOf = (post: CollectionEntry<'posts'>) => newestFirst.length - newestFirst.indexOf(post.id);
 const base = getBase();
 const categories = await getCategories();
 const filters = [
@@ -31,9 +33,9 @@ const filters = [
   ))}
 </nav>
 
-<div class="post-list" style={`counter-reset: post-count ${start}`}>
+<div class="post-list">
   {posts.length > 0 ? (
-    posts.map((post) => <PostCard post={post} />)
+    posts.map((post) => <PostCard post={post} number={numberOf(post)} />)
   ) : (
     <p>no posts yet in this category.</p>
   )}

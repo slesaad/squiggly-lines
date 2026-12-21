@@ -4,9 +4,11 @@ import { getBase } from '../consts';
 
 interface Props {
   post: CollectionEntry<'posts'>;
+  /** Where the post falls in the list of all posts, counting from the oldest. */
+  number: number;
 }
 
-const { post } = Astro.props;
+const { post, number } = Astro.props;
 const base = getBase();
 
 function formatDate(date: Date): string {
@@ -22,7 +24,7 @@ function formatDate(date: Date): string {
 const excerpt = post.data.excerpt || post.body?.slice(0, 150) + '...';
 ---
 
-<article class="post">
+<article class="post" data-number={String(number).padStart(2, '0')}>
   <a href={`${base}posts/${post.id}`} class="title">
     <h1>{post.data.title}</h1>
   
