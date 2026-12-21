@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Point } from './frame.ts';
 import MODEL from './model.json';
 import { PALETTE, type Coats, type Paint } from './paint.ts';
-import { span, type ModelPose } from './timeline.ts';
+import { ease, span, type ModelPose } from './timeline.ts';
 
 export interface SceneView {
   pose: ModelPose;
@@ -48,6 +48,8 @@ const BODY = new THREE.Vector3(0.1, 0.35, -0.7);
 const FACE = new THREE.Vector3(0.72, 1.55, 2.1);
 /** Straight at the side, like the drawing, and a little more from the front for the face. */
 const SIDE_VIEW = new THREE.Vector3(1, 0.15, 0.1).normalize();
+/** Where the plain light is, from the camera. */
+const OVER_SHOULDER = new THREE.Vector3(1, 7, 4);
 const FACE_VIEW = new THREE.Vector3(1, 0.12, 0.28).normalize();
 /** Where each part grows from. Parts not listed grow from their middle. */
 const PIVOTS: Record<string, [number, number, number]> = {
@@ -83,12 +85,38 @@ function decode<T>(text: string, Type: new (buffer: ArrayBuffer) => T) {
   return new Type(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
 }
 
+/**
+ * The light while the model is being made is plain and even, so every step is easy to see.
+ * Once the bandit eyes are painted it turns into a warm lamp on the face side, with
+ * shadows, and a second light from behind that catches the edges.
+ */
+const PLAIN = {
+  shades: [120, 190, 230, 255],
+  sun: { color: new THREE.Color(0xffffff), strength: 2.3 },
+  fill: { sky: new THREE.Color(0xffffff), ground: new THREE.Color(0xcbb79a), strength: 1.9 },
+};
+const LIT = {
+  shades: [0, 60, 215, 255],
+  /** Which way the lamp and the light from behind are, seen from the model. */
+  lampFrom: new THREE.Vector3(5, 6, 5.5).normalize(),
+  behindFrom: new THREE.Vector3(-5, 4, -5).normalize(),
+  light: {
+    sun: { color: new THREE.Color(0xfff0d8), strength: 3 },
+    fill: { sky: new THREE.Color(0xfff1e0), ground: new THREE.Color(0xc99a86), strength: 1.45 },
+    behind: { color: new THREE.Color(0xffc9a0), strength: 1.6 },
+  },
+  dark: {
+    sun: { color: new THREE.Color(0xffe6c0), strength: 3 },
+    fill: { sky: new THREE.Color(0xb9c4e6), ground: new THREE.Color(0x6a5a78), strength: 1.1 },
+    behind: { color: new THREE.Color(0x9db8ff), strength: 2.6 },
+  },
+};
+/** How far shadows reach around the middle of the model. */
+const SHADOW_REACH = 5.5;
+
 /** Four flat shades, for a cartoon look. */
 function toonRamp() {
-  const shades = [120, 190, 230, 255].flatMap((v) => [v, v, v, 255]);
-  const texture = new THREE.DataTexture(new Uint8Array(shades), 4, 1);
-  texture.needsUpdate = true;
-  return texture;
+  return new THREE.DataTexture(new Uint8Array(16).fill(255), 4, 1);
 }
 
 /**
@@ -222,9 +250,26 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 100);
   const rig = new THREE.Group();
-  const sun = new THREE.DirectionalLight(0xffffff, 2.3);
-  scene.add(rig, new THREE.HemisphereLight(0xffffff, 0xcbb79a, 1.9), sun, sun.target);
+  const sun = new THREE.DirectionalLight();
+  const behind = new THREE.DirectionalLight();
+  const fill = new THREE.HemisphereLight();
+  scene.add(rig, fill, sun, sun.target, behind);
 
+  // Shadows are only drawn again while they can be seen.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.03;
+  const reach = sun.shadow.camera;
+  reach.left = reach.bottom = -SHADOW_REACH;
+  reach.right = reach.top = SHADOW_REACH;
+  reach.near = 1;
+  reach.far = 30;
+
+  let lit = LIT.light;
   const ramp = toonRamp();
   const ink = inkMaterial();
   const pencil = new THREE.LineBasicMaterial({ color: INK.light, transparent: true, opacity: 0.55 });
@@ -253,6 +298,7 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
       geometry.setIndex(new THREE.BufferAttribute(index, 1));
       geometry.computeVertexNormals();
       const mesh = new THREE.Mesh(geometry, clays[paint].material);
+      mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
       if (paint !== 'eyes') group.add(new THREE.Mesh(geometry, ink));
       return { mesh, goal, paint };
@@ -312,6 +358,29 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
     return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
   }
 
+  /** From the plain light (0) to the lamp (1). Expects the camera to be in place already. */
+  function light(glow: number) {
+    const mix = THREE.MathUtils.lerp;
+    PLAIN.shades.forEach((shade, i) => ramp.image.data.fill(mix(shade, LIT.shades[i], glow), i * 4, i * 4 + 3));
+    ramp.needsUpdate = true;
+    sun.color.lerpColors(PLAIN.sun.color, lit.sun.color, glow);
+    sun.intensity = mix(PLAIN.sun.strength, lit.sun.strength, glow);
+    fill.color.lerpColors(PLAIN.fill.sky, lit.fill.sky, glow);
+    fill.groundColor.lerpColors(PLAIN.fill.ground, lit.fill.ground, glow);
+    fill.intensity = mix(PLAIN.fill.strength, lit.fill.strength, glow);
+    behind.color.copy(lit.behind.color);
+    behind.intensity = lit.behind.strength * glow;
+    behind.position.copy(LIT.behindFrom);
+
+    from.copy(camera.position).add(OVER_SHOULDER).sub(target).normalize().lerp(LIT.lampFrom, glow).normalize();
+    // Aimed at the middle of the model, so the shadows cover all of it wherever the camera looks.
+    sun.target.position.set(0, 0, 0);
+    sun.position.copy(from).multiplyScalar(15);
+    sun.shadow.intensity = glow;
+    if (glow > 0) renderer.shadowMap.needsUpdate = true;
+  }
+
+  const from = new THREE.Vector3();
   const target = new THREE.Vector3();
   const direction = new THREE.Vector3();
 
@@ -327,6 +396,7 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
 
     setTheme(theme) {
       ink.uniforms.ink.value.set(INK[theme]);
+      lit = LIT[theme];
     },
 
     render({ pose, coats, yaw, face, hint: showHint }) {
@@ -376,8 +446,7 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
       direction.copy(SIDE_VIEW).lerp(FACE_VIEW, face).normalize();
       camera.position.copy(direction).multiplyScalar(distance).add(target);
       camera.lookAt(target);
-      sun.position.copy(camera.position).add(new THREE.Vector3(1, 7, 4));
-      sun.target.position.copy(target);
+      light(ease(coats.eyes));
       renderer.render(scene, camera);
     },
 
@@ -398,6 +467,7 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
           (o.material as THREE.Material).dispose();
         }
       });
+      sun.dispose();
       ramp.dispose();
       renderer.dispose();
     },
