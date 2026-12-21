@@ -216,33 +216,45 @@ function dashes(geometry: THREE.BufferGeometry) {
   return group;
 }
 
-/** Where each sleeping eye goes: the middle of its bandit patch, and the way the patch faces. */
-const EYES = [
-  { middle: new THREE.Vector3(0.96, 1.88, 2.76), facing: new THREE.Vector3(0.7, -0.25, 0.67) },
-  { middle: new THREE.Vector3(1.09, 1.58, 1.88), facing: new THREE.Vector3(0.77, -0.63, -0.15) },
-];
-const LID = { width: 0.36, sag: 0.075, thickness: 0.016, segments: 24, sides: 6 };
+/** The sleeping eyes: how far to the side of the nose and above it, and the shape of the curve. */
+const LID = {
+  side: 0.43,
+  above: 0.14,
+  width: 0.34,
+  sag: 0.062,
+  thickness: 0.016,
+  segments: 24,
+  sides: 6,
+};
 
-/** Closed eyes, one soft curve on each bandit patch, like in the drawing. */
-function sleepingEyes(patches: THREE.BufferGeometry, pivot: THREE.Vector3, material: THREE.Material) {
+/**
+ * Closed eyes, one soft curve on each bandit patch, like in the drawing. They mirror each
+ * other across the face, which the ossicones and the nose give the directions of.
+ */
+function sleepingEyes(
+  patches: THREE.BufferGeometry,
+  nose: THREE.Vector3,
+  pivot: THREE.Vector3,
+  material: THREE.Material,
+) {
   const surface = new THREE.Mesh(patches, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-  const across = OSSICONE_TOPS[1].clone().sub(OSSICONE_TOPS[0]);
+  const [left, right] = OSSICONE_TOPS;
+  const across = right.clone().sub(left).normalize();
+  const up = left.clone().add(right).multiplyScalar(0.5).sub(nose).projectOnPlane(across).normalize();
+  const out = across.clone().cross(up);
   const ray = new THREE.Raycaster();
-  return EYES.map(({ middle, facing }) => {
-    const out = facing.clone().normalize();
-    const right = across.clone().projectOnPlane(out).normalize();
-    const up = out.clone().cross(right);
-    if (up.y < 0) up.negate();
+  return [-1, 1].map((side) => {
     const points = Array.from({ length: 13 }, (_, i) => {
+      // From the inner end (-1) to the outer end (1).
       const x = i / 6 - 1;
-      const point = middle
+      const point = nose
         .clone()
         .sub(pivot)
-        .addScaledVector(right, (x * LID.width) / 2)
-        .addScaledVector(up, LID.sag * (x * x - 0.5));
+        .addScaledVector(across, side * (LID.side + (x * LID.width) / 2))
+        .addScaledVector(up, LID.above + LID.sag * (x * x - 0.5));
       // The patches are faceted, so each point is dropped onto the surface below it.
-      ray.set(point.clone().addScaledVector(out, 0.5), out.clone().negate());
-      return (ray.intersectObject(surface)[0]?.point ?? point).clone().addScaledVector(out, 0.008);
+      ray.set(point.clone().addScaledVector(out, 0.6), out.clone().negate());
+      return (ray.intersectObject(surface)[0]?.point ?? point).clone().addScaledVector(out, 0.012);
     });
     const curve = new THREE.CatmullRomCurve3(points);
     return new THREE.Mesh(new THREE.TubeGeometry(curve, LID.segments, LID.thickness, LID.sides), material);
@@ -328,11 +340,11 @@ export function createSloraffeScene(canvas: HTMLCanvasElement): SloraffeScene {
   const eyes = head.pieces.find((p) => p.paint === 'eyes')!.mesh;
   const hint = dashes(eyes.geometry);
   head.group.add(hint);
-  const lids = sleepingEyes(eyes.geometry, head.pivot, new THREE.MeshBasicMaterial({ color: INK.light }));
-  head.group.add(...lids);
   const noseMesh = head.pieces.find((p) => p.paint === 'nose')!.mesh;
   noseMesh.geometry.computeBoundingBox();
   const nose = noseMesh.geometry.boundingBox!.getCenter(new THREE.Vector3()).add(head.pivot);
+  const lids = sleepingEyes(eyes.geometry, nose, head.pivot, new THREE.MeshBasicMaterial({ color: INK.light }));
+  head.group.add(...lids);
 
   /** The highest (1) or lowest (-1) point of a part. */
   function tip({ pieces, pivot }: Part, side: 1 | -1) {
