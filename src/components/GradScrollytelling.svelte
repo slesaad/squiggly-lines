@@ -68,6 +68,9 @@
   let backHref = $state('/');
 
   const base = import.meta.env.BASE_URL || '';
+  // CARTO raster tiles need a key. It ships in the client bundle, so it is
+  // protected by the website restrictions set in the CARTO dashboard.
+  const cartoKey = import.meta.env.PUBLIC_CARTO_KEY || '';
 
   function resolveBack(path) {
     const normalized = path.startsWith('/') ? path.slice(1) : path;
@@ -337,7 +340,7 @@
       }).setView([25, 0], 3);
 
       L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png${cartoKey ? `?key=${encodeURIComponent(cartoKey)}` : ''}`,
         {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
           subdomains: 'abcd',
