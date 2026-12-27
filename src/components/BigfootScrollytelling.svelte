@@ -1,6 +1,7 @@
 <script>
   import { goBack } from '../lib/back';
   import { onMount } from 'svelte';
+  import Arch from './bigfoot/Arch.svelte';
   import { project, zoomForSpan } from './bigfoot/projection.ts';
 
   let { title = '', src, steps = [], home = [-86.5861, 34.7304], homeZoom = 4 } = $props();
@@ -313,7 +314,7 @@
             class="map-marker"
             style={markerStyle(m, steps[activeIndex].view)}
             aria-hidden="true"
-          >{m.emoji}</div>
+          >{#if m.icon === 'arch'}<Arch />{:else}{m.emoji}{/if}</div>
         {/each}
       {/if}
     </div>
