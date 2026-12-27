@@ -1,6 +1,7 @@
 <script>
   import { goBack } from '../lib/back';
   import { onMount } from 'svelte';
+  import { project, zoomForSpan } from './bigfoot/projection.ts';
 
   let { title = '', src, steps = [], home = [-86.5861, 34.7304], homeZoom = 4 } = $props();
 
@@ -14,6 +15,10 @@
   let iframeSrc = $state('');
   let iframeOrigin = $state('');
   let hintDismissed = $state(false);
+  let mapWidth = $state(0);
+  let mapHeight = $state(0);
+  // The zoom last sent to the map; it stays put when the window is resized.
+  let sentZoom = $state(0);
 
   const base = import.meta.env.BASE_URL || '';
 
@@ -81,6 +86,16 @@
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
+  // A marker sits either at a screen position (x, y) or on a coordinate (at),
+  // with an optional pixel nudge to keep neighbours from overlapping.
+  function markerStyle(m, view) {
+    const size = m.size ? ` font-size: ${m.size};` : '';
+    if (!m.at) return `left: ${m.x}; top: ${m.y};${size}`;
+    const p = project(m.at, view.center, sentZoom, { width: mapWidth, height: mapHeight });
+    const [nx, ny] = m.nudge ?? [0, 0];
+    return `left: ${p.x + nx}px; top: ${p.y + ny}px;${size}`;
+  }
+
   function applyStep(idx) {
     const step = steps[idx];
     if (!step) return;
@@ -111,10 +126,14 @@
     }
     if (step.view) {
       const v = plain(step.view);
+      const zoom = v.spanLng
+        ? zoomForSpan(v.spanLng, { width: iframeEl.clientWidth, height: iframeEl.clientHeight })
+        : v.zoom;
+      sentZoom = zoom;
       const destination = {
         type: 'bigfoot:setView',
         center: v.center,
-        zoom: v.zoom,
+        zoom,
         duration: v.duration ?? 1600,
       };
       const fromCenter = v.flyFrom ?? (v.flyFromHome ? plain(home) : null);
@@ -263,7 +282,7 @@
   </div>
 
   <div class="grid">
-    <div class="visual-side">
+    <div class="visual-side" bind:clientWidth={mapWidth} bind:clientHeight={mapHeight}>
       {#if title}
         <div class="title-overlay">
           <h1>{title}</h1>
@@ -292,7 +311,7 @@
         {#each steps[activeIndex].markers as m, mi (mi)}
           <div
             class="map-marker"
-            style="left: {m.x}; top: {m.y};{m.size ? ` font-size: ${m.size};` : ''}"
+            style={markerStyle(m, steps[activeIndex].view)}
             aria-hidden="true"
           >{m.emoji}</div>
         {/each}

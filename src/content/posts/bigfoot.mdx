@@ -1,6 +1,6 @@
 ---
 title: bigfoot
-excerpt: a map of every flight, every road trip, and every place i've been — scroll through the story, then play with the map at the end.
+excerpt: a map of my favorite flights, road trips and places - scroll through the story, then play with the map at the end.
 date: 2021-10-12
 category: dev
 fullscreen: true
@@ -13,7 +13,7 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
   client:load
   kicker="a dev project, scrolled through"
   title="bigfoot"
-  description="a map of every flight, every road trip, and every place i've been — scroll through the story, then play with the map at the end."
+  description="a map of my favorite flights, road trips and places - scroll through the story, then play with the map at the end."
 />
 
 <BigfootScrollytelling
@@ -21,7 +21,7 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
   src="https://slesaad.github.io/bigfoot/"
   steps={[
     {
-      caption: "i'm a traveller. i also like data viz. so i mashed them together — every flight, every drive, every stop on one map.",
+      caption: "i'm a traveller. i also like data viz. so i mashed them together - my favorite flights, drives and stops on one map.",
       reset: true,
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       view: { center: [0, 20], zoom: 1, duration: 1800 },
@@ -32,24 +32,25 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
       animateYears: { tickMs: 900, loop: true },
     },
     {
-      caption: "but here are **my favorites** — the trips i still think about. let's revisit them.",
+      caption: "but here are **my favorite favorites** - the trips i still think about. let's revisit them.",
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2021, to: 2026 },
-      view: { center: [0, 20], zoom: 1, duration: 1800 },
+      view: { center: [-179, 15], spanLng: 230, duration: 1800 },
       markers: [
-        { emoji: '🏜️', x: '20%', y: '38%' },
-        { emoji: '🌲', x: '17%', y: '36%' },
-        { emoji: '🌴', x: '28%', y: '43%' },
-        { emoji: '🌺', x: '8%', y: '46%' },
-        { emoji: '🏔️', x: '73%', y: '45%' },
-        { emoji: '🐠', x: '88%', y: '72%' },
+        { emoji: '🏜️', at: [-113, 36.5], nudge: [0, 14] },
+        { emoji: '🌲', at: [-119.5, 37.5], nudge: [-14, -8] },
+        { emoji: '🌴', at: [-80.8, 25.2] },
+        { emoji: '🌺', at: [-155.5, 19.6] },
+        { emoji: '🏔️', at: [83.88, 28.53] },
+        { emoji: '🐠', at: [146.5, -18] },
+        { emoji: '🪨', at: [-110.5, 38.3], nudge: [14, -12] },
       ],
     },
     {
       caption: '**march 2021** — las vegas, grand canyon, zion. first big southwest loop.',
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2021, to: 2021 },
-      highlight: { trip: '2021-03-06..2021-03-13', flight: '2021-03-06..2021-03-13' },
+      highlight: { trip: '2021-03', flight: '2021-03' },
       view: { center: [-113, 36.5], zoom: 6, duration: 2000, flyFromHome: true },
       markers: [{ emoji: '🏜️', x: '50%', y: '50%', size: '4rem' }],
     },
@@ -57,7 +58,7 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
       caption: '**march 2022** — kings canyon, yosemite, san francisco. giant trees and the pacific.',
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2022, to: 2022 },
-      highlight: { trip: '2022-03-05..2022-03-11', flight: '2022-03-05..2022-03-11' },
+      highlight: { trip: '2022-03', flight: '2022-03' },
       view: { center: [-119.5, 37.5], zoom: 6, duration: 2000, flyFromHome: true },
       markers: [{ emoji: '🌲', x: '50%', y: '50%', size: '4rem' }],
     },
@@ -65,7 +66,7 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
       caption: '**october 2022** — trekking to **annapurna base camp**. 4,130 meters up. felt every step.',
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2022, to: 2022 },
-      highlight: { trip: '2022-10-14..2022-10-20', flight: '2022-10-14..2022-10-20' },
+      highlight: { trip: '2022-10', flight: '2022-10' },
       view: {
         center: [83.88, 28.53],
         zoom: 9,
@@ -80,7 +81,7 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
       caption: '**march 2023** — everglades, key west, biscayne, miami. all the way down to the bottom of florida.',
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2023, to: 2023 },
-      highlight: { trip: '2023-03-10..2023-03-17', flight: '2023-03-10..2023-03-17' },
+      highlight: { trip: '2023-03', flight: '2023-03' },
       view: { center: [-80.5, 25.7], zoom: 6, duration: 2000, flyFromHome: true },
       markers: [{ emoji: '🌴', x: '50%', y: '50%', size: '4rem' }],
     },
@@ -88,7 +89,7 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
       caption: '**sept–oct 2024** — australia. snorkeled the great barrier reef. still thinking about it.',
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2024, to: 2024 },
-      highlight: { trip: '2024-09-27..2024-11-15', flight: '2024-09-27..2024-11-15' },
+      highlight: { trip: '2024-09..2024-11', flight: '2024-09..2024-11' },
       view: { center: [144, -28], zoom: 4, duration: 2400, flyFromHome: true, homeDuration: 1300 },
       markers: [{ emoji: '🐠', x: '50%', y: '50%', size: '4rem' }],
     },
@@ -96,7 +97,7 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
       caption: '**july 2025** — vegas, grand canyon, zion again — this time with sister and niece. zion is still the favorite.',
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2025, to: 2025 },
-      highlight: { trip: '2025-07-12..2025-07-15', flight: '2025-07-12..2025-07-15' },
+      highlight: { trip: '2025-07', flight: '2025-07' },
       view: { center: [-113, 36.5], zoom: 6, duration: 2000, flyFromHome: true },
       markers: [{ emoji: '🏜️', x: '50%', y: '50%', size: '4rem' }],
     },
@@ -104,9 +105,17 @@ import BigfootScrollytelling from '../../components/BigfootScrollytelling.svelte
       caption: '**march 2026** — hawaii, big island. volcanoes, black and green sand, plants living their best life.',
       layers: { flights: true, 'road-trips': true, places: true, states: true },
       yearRange: { from: 2026, to: 2026 },
-      highlight: { trip: '2026-03-08..2026-03-17', flight: '2026-03-08..2026-03-17' },
+      highlight: { trip: '2026-03', flight: '2026-03' },
       view: { center: [-155.5, 19.6], zoom: 8, duration: 2400, flyFromHome: true, homeDuration: 1300 },
       markers: [{ emoji: '🌺', x: '50%', y: '50%', size: '4rem' }],
+    },
+    {
+      caption: '**november 2026** - utah again, for the rest of the national parks: arches, capitol reef, bryce canyon and canyonlands. had only planned the first two, then the flight got cancelled (faa ground stop), so made the best of it and visited the last two.',
+      layers: { flights: true, 'road-trips': true, places: true, states: true },
+      yearRange: { from: 2026, to: 2026 },
+      highlight: { trip: '2026-11', flight: '2026-11' },
+      view: { center: [-111, 39], zoom: 6, duration: 2000, flyFromHome: true },
+      markers: [{ emoji: '🪨', x: '50%', y: '50%', size: '4rem' }],
     },
     {
       caption: 'and after every trip, back here. **huntsville** — the dot the others orbit.',
