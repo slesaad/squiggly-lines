@@ -20,6 +20,9 @@ const posts = defineCollection({
   schema: z.object({
     title: z.string(),
     date: z.coerce.date(),
+    // Set by hand when a post's content changes in a way readers would notice.
+    // Shown next to `date`; posts are still ordered by `date`.
+    updated: z.coerce.date().optional(),
     // Any name you like; its page and filter chip appear automatically. Optional.
     category: category.optional(),
     excerpt: z.string().optional(),

@@ -183,5 +183,11 @@
     .scroll-hint {
       justify-content: center;
     }
+
+    /* The bottom left corner holds the theme toggle and the post's dates. */
+    .has-image .scroll-hint {
+      left: auto;
+      right: 1.5rem;
+    }
   }
 </style>

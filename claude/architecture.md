@@ -243,6 +243,8 @@ cover: images/my-cover.jpg
 Your content here...
 ```
 
+Add `updated: 2024-06-01` when a post's content changes in a way readers would notice. It shows as "last updated" next to the written date; posts stay ordered by `date`. `PostLayout` shows both dates on every post: as a small tag, at the end of a regular one and beside the theme toggle on the opening of a fullscreen one.
+
 ### Interactive Post (MDX)
 
 Create `src/content/posts/my-post.mdx`:
@@ -273,7 +275,7 @@ import MyComponent from '../../components/MyComponent.svelte';
 
 ### Fullscreen Post
 
-Set `fullscreen: true` in frontmatter to make the post own the entire viewport. `PostLayout.astro` then renders only `<slot />` — **no title, no back-link, no article chrome**. The post's Svelte component is responsible for everything visible.
+Set `fullscreen: true` in frontmatter to make the post own the entire viewport. `PostLayout.astro` then renders only `<slot />` and the dates tag (`PostDates.astro`) — **no title, no back-link, no article chrome**. The post's Svelte component is responsible for everything visible.
 
 Each fullscreen post gets its own dedicated scene component in `src/components/` (see `BigfootScrollytelling.svelte`, `GradScrollytelling.svelte`, `Scrollytelling.svelte`, `PeggyMartinScene.svelte`). They share a few conventions:
 

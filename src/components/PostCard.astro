@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { getBase } from '../consts';
+import { formatDate, formatMonth } from '../lib/dates';
 
 interface Props {
   post: CollectionEntry<'posts'>;
@@ -10,16 +11,6 @@ interface Props {
 
 const { post, number } = Astro.props;
 const base = getBase();
-
-function formatDate(date: Date): string {
-  // Frontmatter dates are midnight UTC; format in UTC so they don't slip a day.
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-}
 
 const excerpt = post.data.excerpt || post.body?.slice(0, 150) + '...';
 ---
@@ -33,7 +24,7 @@ const excerpt = post.data.excerpt || post.body?.slice(0, 150) + '...';
       {excerpt}
     </div>
     <div class="date">
-      {formatDate(post.data.date)}
+      {formatDate(post.data.date)}{post.data.updated && ` · updated ${formatMonth(post.data.updated)}`}
     </div>
   </a>
 </article>
