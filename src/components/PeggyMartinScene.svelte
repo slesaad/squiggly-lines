@@ -203,7 +203,7 @@
 
   @media (max-width: 780px) {
     .peggy-scene {
-      padding: 1rem;
+      padding: 1rem 1rem 3.75rem;
     }
     .title-chip {
       top: 2vh;
@@ -226,7 +226,8 @@
       left: 4vw;
     }
     .bubble-reflection {
-      bottom: 3vh;
+      /* Clears the theme toggle and the dates tag along the bottom edge. */
+      bottom: calc(1rem + 54px);
       right: 4vw;
     }
   }

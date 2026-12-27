@@ -3,29 +3,23 @@ import BaseLayout from './BaseLayout.astro';
 import '../styles/blog.scss';
 import type { CollectionEntry } from 'astro:content';
 import { getBase } from '../consts';
+import PostDates from '../components/PostDates.astro';
 
 interface Props {
   post: CollectionEntry<'posts'>;
 }
 
 const { post } = Astro.props;
-const { title, date, fullscreen, excerpt, cover } = post.data;
+const { title, date, updated, fullscreen, excerpt, cover } = post.data;
 const base = getBase();
-
-function formatDate(date: Date): string {
-  // Frontmatter dates are midnight UTC; format in UTC so they don't slip a day.
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-}
 ---
 
 <BaseLayout title={title} description={excerpt} image={cover} type="article" fullscreen={fullscreen}>
   {fullscreen ? (
-    <slot />
+    <>
+      <slot />
+      <PostDates date={date} updated={updated} pinned />
+    </>
   ) : (
     <>
       <a class="back-link" href={`${base}posts/`} data-back-link>&lt;&lt; go back</a>
@@ -34,7 +28,7 @@ function formatDate(date: Date): string {
         <div class="entry">
           <slot />
         </div>
-        <div class="date">written on {formatDate(date)}</div>
+        <div class="date"><PostDates date={date} updated={updated} /></div>
       </article>
     </>
   )}

@@ -1,0 +1,80 @@
+---
+import { formatDate } from '../lib/dates';
+
+interface Props {
+  date: Date;
+  updated?: Date;
+  /** Pins the tag to the corner of a fullscreen post. */
+  pinned?: boolean;
+}
+
+const { date, updated, pinned = false } = Astro.props;
+---
+
+<div class:list={['post-dates', { pinned }]} data-dates-pinned={pinned ? '' : undefined}>
+  <span>written on <time datetime={date.toISOString()}>{formatDate(date)}</time></span>
+  {updated && (
+    <span class="updated">last updated <time datetime={updated.toISOString()}>{formatDate(updated)}</time></span>
+  )}
+</div>
+
+<style>
+  /* A small paper tag. */
+  .post-dates {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-height: 40px;
+    padding: 5px 14px 6px;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--text-secondary);
+    text-transform: lowercase;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.12);
+    transform: rotate(-0.8deg);
+  }
+
+  .updated time {
+    color: var(--accent-color);
+    text-decoration: underline wavy var(--border-color) 1px;
+    text-underline-offset: 3px;
+  }
+
+  /* Sits beside the floating theme toggle, which is 40px wide at 1rem. */
+  .pinned {
+    position: fixed;
+    left: calc(1rem + 52px);
+    bottom: 1rem;
+    z-index: 25;
+    transition: opacity 0.3s ease;
+    /* Whatever the scene has underneath stays tappable. */
+    pointer-events: none;
+  }
+
+  .pinned.away {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pinned {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // The pinned tag belongs to the opening, so it steps aside once the story scrolls.
+  // Runs on every page load, including Astro's client-side page swaps.
+  document.addEventListener('astro:page-load', () => {
+    const tag = document.querySelector('[data-dates-pinned]');
+    const scroller = tag?.closest('.content-wrapper');
+    if (!tag || !scroller) return;
+    const update = () => tag.classList.toggle('away', scroller.scrollTop > 40);
+    scroller.addEventListener('scroll', update, { passive: true });
+    update();
+  });
+</script>
